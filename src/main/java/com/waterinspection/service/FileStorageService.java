@@ -19,11 +19,22 @@ public class FileStorageService {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.BASIC_ISO_DATE;
 
     public String saveInspectionPhoto(ServletContext servletContext, Part part) {
+        return savePhoto(servletContext, part, "inspection", true, "巡检照片");
+    }
+
+    public String saveWorkOrderPhoto(ServletContext servletContext, Part part) {
+        return savePhoto(servletContext, part, "work-order", false, "整改照片");
+    }
+
+    private String savePhoto(ServletContext servletContext, Part part, String category, boolean required, String label) {
         if (part == null || part.getSize() == 0) {
-            throw new IllegalArgumentException("巡检照片不能为空");
+            if (!required) {
+                return null;
+            }
+            throw new IllegalArgumentException(label + "不能为空");
         }
         if (part.getSize() > MAX_FILE_SIZE) {
-            throw new IllegalArgumentException("巡检照片不能超过 10MB");
+            throw new IllegalArgumentException(label + "不能超过 10MB");
         }
         String extension = extension(part);
         if (!ALLOWED_EXTENSIONS.contains(extension)) {
@@ -32,15 +43,15 @@ public class FileStorageService {
         String dateDir = DATE_FORMATTER.format(LocalDate.now());
         String fileName = UUID.randomUUID().toString().replace("-", "") + "." + extension;
         Path uploadRoot = uploadRoot(servletContext);
-        Path targetDir = uploadRoot.resolve("inspection").resolve(dateDir);
+        Path targetDir = uploadRoot.resolve(category).resolve(dateDir);
         try {
             Files.createDirectories(targetDir);
             try (InputStream inputStream = part.getInputStream()) {
                 Files.copy(inputStream, targetDir.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
             }
-            return "/uploads/inspection/" + dateDir + "/" + fileName;
+            return "/uploads/" + category + "/" + dateDir + "/" + fileName;
         } catch (IOException e) {
-            throw new IllegalStateException("巡检照片保存失败", e);
+            throw new IllegalStateException(label + "保存失败", e);
         }
     }
 

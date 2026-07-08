@@ -8,10 +8,12 @@ import com.waterinspection.ai.dto.CandidateRisk;
 import com.waterinspection.ai.dto.PrimaryRisk;
 import com.waterinspection.dao.AiRecognitionResultDao;
 import com.waterinspection.db.JdbcUtils;
+import com.waterinspection.dto.AiReviewResponse;
 import com.waterinspection.dto.UserSession;
 import com.waterinspection.model.AiRecognitionCandidate;
 import com.waterinspection.model.AiRecognitionResult;
 import com.waterinspection.model.InspectionRecord;
+import com.waterinspection.model.RiskWorkOrder;
 import com.waterinspection.util.TextUtils;
 
 import javax.servlet.ServletContext;
@@ -32,6 +34,7 @@ public class AiRiskService {
     private final InspectionRecordService recordService = new InspectionRecordService();
     private final AiRecognitionResultDao aiDao = new AiRecognitionResultDao();
     private final AiClient aiClient = new QwenVlAiClient();
+    private final WorkOrderService workOrderService = new WorkOrderService();
 
     public AiRecognitionResult recognize(UserSession operator, long recordId, boolean force, ServletContext servletContext) {
         InspectionRecord record = recordService.getRecord(operator, recordId);
@@ -59,7 +62,15 @@ public class AiRiskService {
         return result;
     }
 
-    public AiRecognitionResult review(UserSession operator, long aiResultId, String reviewStatus, String reviewComment) {
+    public AiReviewResponse review(
+            UserSession operator,
+            long aiResultId,
+            String reviewStatus,
+            String riskType,
+            String riskLevel,
+            String reviewComment,
+            boolean createWorkOrder
+    ) {
         requireAdmin(operator);
         String normalizedStatus = normalizeReviewStatus(reviewStatus);
         int updated = JdbcUtils.transaction(connection -> aiDao.review(
@@ -72,7 +83,27 @@ public class AiRiskService {
         if (updated == 0) {
             throw new IllegalArgumentException("AI 识别结果不存在");
         }
-        return JdbcUtils.execute(connection -> aiDao.findById(connection, aiResultId));
+        AiReviewResponse response = new AiReviewResponse();
+        response.setAiResultId(aiResultId);
+        response.setReviewStatus(normalizedStatus);
+        if (createWorkOrder) {
+            if (!"CONFIRMED".equals(normalizedStatus)) {
+                throw new IllegalArgumentException("仅确认存在隐患的 AI 复核结果可以创建工单");
+            }
+            RiskWorkOrder order = workOrderService.createFromAiReview(
+                    operator,
+                    aiResultId,
+                    riskType,
+                    riskLevel,
+                    null,
+                    null,
+                    reviewComment
+            );
+            response.setWorkOrderCreated(true);
+            response.setWorkOrderId(order.getId());
+            response.setSource(order.getSource());
+        }
+        return response;
     }
 
     private AiRecognitionResult saveSuccess(long recordId, AiVisionResult visionResult) {
@@ -201,7 +232,7 @@ public class AiRiskService {
 
     private void requireAdmin(UserSession operator) {
         if (!"ADMIN".equals(operator.getRole())) {
-            throw new SecurityException("当前用户无权限执行该操作");
+            throw new SecurityException("当前用户无权执行该操作");
         }
     }
 }

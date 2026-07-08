@@ -49,12 +49,18 @@ public class AiRiskServlet extends BaseServlet {
             if ("/review".equals(path)) {
                 long aiResultId = ParamUtils.requireLong(request, "aiResultId");
                 String reviewResult = ParamUtils.requireString(request, "reviewResult");
+                String riskType = ParamUtils.getString(request, "riskType");
+                String riskLevel = ParamUtils.getString(request, "riskLevel");
                 String reviewComment = ParamUtils.getString(request, "reviewComment");
+                boolean createWorkOrder = "true".equalsIgnoreCase(ParamUtils.getString(request, "createWorkOrder"));
                 writeJson(response, ApiResponse.success("AI 识别结果复核完成", aiRiskService.review(
                         user,
                         aiResultId,
                         reviewResult,
-                        reviewComment
+                        riskType,
+                        riskLevel,
+                        reviewComment,
+                        createWorkOrder
                 )));
                 return;
             }
@@ -75,7 +81,7 @@ public class AiRiskServlet extends BaseServlet {
         } else if (e instanceof IllegalArgumentException) {
             writeError(response, 400, e.getMessage());
         } else if (e instanceof IllegalStateException) {
-            writeError(response, 502, e.getMessage());
+            writeError(response, 409, e.getMessage());
         } else {
             writeError(response, 500, "系统内部错误");
         }

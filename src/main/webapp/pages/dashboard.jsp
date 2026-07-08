@@ -25,7 +25,7 @@
             <strong>巡检记录</strong>
             <span>现场文字记录、照片上传</span>
         </article>
-        <article>
+        <article onclick="window.location.href='${pageContext.request.contextPath}/pages/work-orders.jsp'">
             <strong>隐患工单</strong>
             <span>待开发</span>
         </article>
