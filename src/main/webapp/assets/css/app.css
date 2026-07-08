@@ -52,6 +52,14 @@ input {
     font-size: 14px;
 }
 
+textarea {
+    padding: 10px;
+    border: 1px solid #bcccdc;
+    border-radius: 6px;
+    font-size: 14px;
+    resize: vertical;
+}
+
 button {
     height: 38px;
     padding: 0 18px;

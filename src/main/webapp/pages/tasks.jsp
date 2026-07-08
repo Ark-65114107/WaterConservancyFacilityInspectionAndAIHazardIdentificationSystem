@@ -72,6 +72,7 @@
                 <span>${task.facilityName} / ${task.facilityType}</span>
                 <span>${task.location}</span>
                 <span>${task.status}</span>
+                <a href="${contextPath}/pages/records.jsp?taskId=${task.id}">提交记录</a>
             </article>
         `).join('');
     }

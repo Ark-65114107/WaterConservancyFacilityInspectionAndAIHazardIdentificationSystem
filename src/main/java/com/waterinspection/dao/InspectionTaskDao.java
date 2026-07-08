@@ -78,6 +78,12 @@ public class InspectionTaskDao extends BaseDao {
         return update(connection, sql, taskId);
     }
 
+    public int completeAfterRecord(Connection connection, long taskId, long inspectorId) {
+        String sql = "UPDATE inspection_task SET status = 'COMPLETED' "
+                + "WHERE id = ? AND inspector_id = ? AND status = 'CHECKED_IN'";
+        return update(connection, sql, taskId, inspectorId);
+    }
+
     private String baseSelect() {
         return "SELECT t.id, t.task_no, t.facility_name, t.facility_type, t.location, t.description, "
                 + "t.creator_id, t.inspector_id, u.real_name AS inspector_name, t.status, t.deadline, "
