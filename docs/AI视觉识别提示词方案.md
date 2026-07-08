@@ -133,3 +133,28 @@
 5. 如果模型返回未知编码，设施类型改为 `OTHER`，隐患类型改为 `OTHER`。
 6. 如果 JSON 解析失败，保存 `riskType = OTHER`、`confidence = 0`、`reviewStatus = FAILED`。
 7. `AUTO_SUGGESTED` 只代表 AI 建议，仍需管理员复核。
+
+## 6. 后端环境变量
+
+真实 API 调用由后端完成，前端不得直接接触 API Key。
+
+| 环境变量 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `AI_API_KEY` | 是 | 无 | 阿里 DashScope API Key |
+| `AI_API_URL` | 否 | `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` | OpenAI 兼容模式接口地址 |
+| `AI_MODEL` | 否 | `qwen3-vl-flash` | 视觉模型名称 |
+| `AI_TIMEOUT_SECONDS` | 否 | `60` | 请求超时时间 |
+
+Windows PowerShell 示例：
+
+```powershell
+$env:AI_API_KEY="你的DashScope API Key"
+$env:AI_MODEL="qwen3-vl-flash"
+```
+
+Linux / Docker 环境示例：
+
+```bash
+AI_API_KEY=你的DashScope API Key
+AI_MODEL=qwen3-vl-flash
+```

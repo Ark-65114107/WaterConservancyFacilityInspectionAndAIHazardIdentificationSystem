@@ -57,6 +57,23 @@ public class AiRecognitionResultDao extends BaseDao {
         return query(connection, sql, this::mapCandidate, aiResultId);
     }
 
+    public AiRecognitionResult findLatestByRecordId(Connection connection, long recordId) {
+        String sql = "SELECT id, record_id, risk_type, confidence, description, review_status, "
+                + "review_user_id, review_comment, recognized_at, reviewed_at "
+                + "FROM ai_recognition_result WHERE record_id = ? ORDER BY recognized_at DESC, id DESC LIMIT 1";
+        AiRecognitionResult result = queryOne(connection, sql, this::mapResult, recordId);
+        if (result != null) {
+            result.setCandidates(findCandidates(connection, result.getId()));
+        }
+        return result;
+    }
+
+    public int review(Connection connection, long aiResultId, long reviewUserId, String reviewStatus, String reviewComment) {
+        String sql = "UPDATE ai_recognition_result SET review_status = ?, review_user_id = ?, "
+                + "review_comment = ?, reviewed_at = NOW() WHERE id = ?";
+        return update(connection, sql, reviewStatus, reviewUserId, reviewComment, aiResultId);
+    }
+
     private AiRecognitionResult mapResult(ResultSet resultSet) throws SQLException {
         AiRecognitionResult result = new AiRecognitionResult();
         result.setId(resultSet.getLong("id"));

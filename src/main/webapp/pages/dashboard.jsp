@@ -29,6 +29,10 @@
             <strong>隐患工单</strong>
             <span>待开发</span>
         </article>
+        <article onclick="window.location.href='${pageContext.request.contextPath}/pages/ai-risk.jsp'">
+            <strong>AI 识别</strong>
+            <span>真实模型识别、候选隐患</span>
+        </article>
     </section>
 </main>
 <script>

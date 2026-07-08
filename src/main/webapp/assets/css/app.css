@@ -39,6 +39,10 @@ main {
     margin-bottom: 16px;
 }
 
+.inline-row {
+    display: block;
+}
+
 label {
     font-size: 14px;
     color: #52606d;
@@ -51,6 +55,11 @@ select {
     border: 1px solid #bcccdc;
     border-radius: 6px;
     font-size: 14px;
+}
+
+input[type="checkbox"] {
+    width: auto;
+    height: auto;
 }
 
 textarea {
