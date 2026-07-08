@@ -1203,3 +1203,255 @@ a.link-button {
         padding: 14px;
     }
 }
+
+.record-admin-main {
+    display: grid;
+    gap: 18px;
+}
+
+.record-submit-panel,
+.record-detail-panel {
+    padding: 20px;
+    border: 1px solid #d9e8ef;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.06);
+}
+
+.record-submit-form,
+.record-filter-bar,
+.record-action-form {
+    display: grid;
+    gap: 14px;
+}
+
+.record-submit-form {
+    grid-template-columns: 160px minmax(260px, 1fr) 220px 220px 220px auto;
+    align-items: end;
+}
+
+.record-filter-bar {
+    grid-template-columns: minmax(220px, 1.3fr) 160px 180px 150px 150px auto auto;
+    align-items: end;
+    margin-bottom: 16px;
+    padding: 14px;
+    border: 1px solid #e6edf2;
+    border-radius: 8px;
+    background: #f8fcfd;
+}
+
+.record-action-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+}
+
+.record-submit-form label,
+.record-filter-bar label,
+.record-action-form label {
+    display: grid;
+    gap: 7px;
+    margin: 0;
+}
+
+.record-submit-form span,
+.record-filter-bar span,
+.record-action-form label span {
+    color: #52606d;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.record-submit-form input,
+.record-submit-form select,
+.record-submit-form textarea,
+.record-filter-bar input,
+.record-filter-bar select,
+.record-action-form input,
+.record-action-form select,
+.record-action-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border-color: #c7d8e2;
+    background: #ffffff;
+}
+
+.record-form-wide {
+    grid-column: span 2;
+}
+
+.record-data-table {
+    min-width: 1120px;
+}
+
+.record-row-actions {
+    min-width: 120px;
+}
+
+.record-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+    gap: 18px;
+}
+
+.record-detail-panel {
+    min-width: 0;
+}
+
+.record-detail-content {
+    display: grid;
+    gap: 14px;
+}
+
+.record-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.record-info-grid div,
+.record-text-block,
+.record-photo-block,
+.record-candidate-item,
+.record-empty-state {
+    padding: 13px;
+    border: 1px solid #e1ebf0;
+    border-radius: 8px;
+    background: #f8fcfd;
+}
+
+.record-info-grid dt {
+    margin-bottom: 6px;
+    color: #52606d;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.record-info-grid dd {
+    margin: 0;
+    color: #102a43;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.record-text-block strong,
+.record-photo-block strong,
+.record-candidate-list > strong,
+.record-empty-state strong {
+    display: block;
+    margin-bottom: 8px;
+    color: #102a43;
+}
+
+.record-text-block p,
+.record-photo-block p,
+.record-candidate-item p,
+.record-empty-state p,
+.record-empty-text {
+    margin: 0;
+    color: #52606d;
+    line-height: 1.7;
+}
+
+.record-photo-block {
+    display: grid;
+    gap: 10px;
+}
+
+.record-photo-block img {
+    width: min(100%, 520px);
+    max-height: 360px;
+    object-fit: contain;
+    border: 1px solid #d9e8ef;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.record-photo-block a {
+    color: #0b7285;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.record-candidate-list {
+    display: grid;
+    gap: 10px;
+}
+
+.record-candidate-item strong,
+.record-candidate-item span {
+    display: block;
+}
+
+.record-candidate-item span {
+    margin: 4px 0 8px;
+    color: #0f766e;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.record-checkbox-row {
+    display: flex !important;
+    grid-column: span 2;
+    align-items: center;
+    gap: 9px !important;
+    min-height: 38px;
+}
+
+.record-checkbox-row input {
+    width: auto;
+}
+
+.task-status-badge.status-auto-suggested,
+.task-status-badge.status-pending-review {
+    color: #075985 !important;
+    background: #e0f2fe;
+}
+
+.task-status-badge.status-confirmed {
+    color: #166534 !important;
+    background: #dcfce7;
+}
+
+.task-status-badge.status-rejected,
+.task-status-badge.status-failed {
+    color: #b42318 !important;
+    background: #fff1f2;
+}
+
+.task-status-badge.status-normal,
+.task-status-badge.status-no-result {
+    color: #6b7280 !important;
+    background: #f3f4f6;
+}
+
+@media (max-width: 1280px) {
+    .record-submit-form,
+    .record-filter-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .record-action-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 980px) {
+    .record-detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 760px) {
+    .record-submit-form,
+    .record-filter-bar,
+    .record-action-form,
+    .record-info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .record-form-wide,
+    .record-checkbox-row {
+        grid-column: auto;
+    }
+}
