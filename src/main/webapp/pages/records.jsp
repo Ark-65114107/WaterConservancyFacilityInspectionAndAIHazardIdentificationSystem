@@ -50,6 +50,7 @@
         </section>
     </section>
 </main>
+<script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
     const message = document.getElementById('recordMessage');
@@ -61,7 +62,7 @@
 
     async function loadRecords() {
         const response = await fetch(contextPath + '/api/records?pageSize=20');
-        const result = await response.json();
+        const result = await WaterInspection.parseJsonResponse(response);
         if (result.code !== 200) {
             recordList.textContent = result.message || '加载失败';
             return;
@@ -88,7 +89,7 @@
             method: 'POST',
             body: new FormData(event.target)
         });
-        const result = await response.json();
+        const result = await WaterInspection.parseJsonResponse(response);
         message.textContent = result.message;
         if (result.code === 200) {
             event.target.reset();

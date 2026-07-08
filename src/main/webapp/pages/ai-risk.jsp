@@ -39,6 +39,7 @@
         </section>
     </section>
 </main>
+<script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
     const message = document.getElementById('aiMessage');
@@ -76,7 +77,7 @@
             headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
             body: formData
         });
-        const result = await response.json();
+        const result = await WaterInspection.parseJsonResponse(response);
         message.textContent = result.message;
         if (result.code === 200) {
             renderResult(result.data);

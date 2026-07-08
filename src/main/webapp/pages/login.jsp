@@ -27,6 +27,7 @@
         </div>
     </section>
 </main>
+<script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
     const form = document.getElementById('loginForm');
@@ -41,7 +42,7 @@
             headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
             body: formData
         });
-        const result = await response.json();
+        const result = await WaterInspection.parseJsonResponse(response);
         if (result.code === 200) {
             window.location.href = contextPath + '/pages/dashboard.jsp';
         } else {

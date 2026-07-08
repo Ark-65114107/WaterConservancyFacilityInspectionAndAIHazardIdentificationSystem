@@ -63,6 +63,7 @@
         </section>
     </section>
 </main>
+<script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
     const message = document.getElementById('taskMessage');
@@ -70,7 +71,7 @@
 
     async function loadTasks() {
         const response = await fetch(contextPath + '/api/tasks?pageSize=20');
-        const result = await response.json();
+        const result = await WaterInspection.parseJsonResponse(response);
         if (result.code !== 200) {
             taskList.textContent = result.message || '加载失败';
             return;
@@ -95,7 +96,7 @@
             headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
             body: formData
         });
-        const result = await response.json();
+        const result = await WaterInspection.parseJsonResponse(response);
         message.textContent = result.message;
         if (result.code === 200) {
             event.target.reset();
