@@ -5,6 +5,7 @@ import com.waterinspection.common.BaseServlet;
 import com.waterinspection.dto.RecordQuery;
 import com.waterinspection.dto.UserSession;
 import com.waterinspection.model.InspectionRecord;
+import com.waterinspection.service.AiRiskService;
 import com.waterinspection.service.FileStorageService;
 import com.waterinspection.service.InspectionRecordService;
 import com.waterinspection.util.ParamUtils;
@@ -22,6 +23,7 @@ import java.math.BigDecimal;
 @MultipartConfig(maxFileSize = 10L * 1024L * 1024L, maxRequestSize = 12L * 1024L * 1024L)
 public class InspectionRecordServlet extends BaseServlet {
     private final InspectionRecordService recordService = new InspectionRecordService();
+    private final AiRiskService aiRiskService = new AiRiskService();
     private final FileStorageService fileStorageService = new FileStorageService();
 
     @Override
@@ -73,6 +75,7 @@ public class InspectionRecordServlet extends BaseServlet {
                 decimal(request, "latitude"),
                 ParamUtils.getString(request, "remark")
         );
+        aiRiskService.recognize(user, record.getId(), false, getServletContext());
         writeJson(response, ApiResponse.success("巡检记录提交成功", record));
     }
 

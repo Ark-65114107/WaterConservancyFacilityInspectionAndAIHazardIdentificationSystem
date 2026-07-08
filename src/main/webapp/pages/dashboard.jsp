@@ -28,26 +28,26 @@
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/records.jsp">
                 <span>巡检记录</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/ai-risk.jsp">
-                <span>AI 隐患识别</span>
-            </a>
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/work-orders.jsp">
                 <span>隐患工单</span>
+            </a>
+            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/ai-risk.jsp">
+                <span>AI 调试入口</span>
             </a>
         </nav>
 
         <div class="home-sidebar-note">
             <strong>闭环流程</strong>
-            <span>任务派发、现场上报、AI 识别、工单整改、验收归档</span>
+            <span>任务派发、现场上报、记录详情复核、工单整改、验收归档</span>
         </div>
     </aside>
 
     <main class="home-main">
         <header class="home-topbar">
             <div>
-                <p class="home-kicker">水利设施巡检与 AI 隐患识别系统</p>
+                <p class="home-kicker">水利设施巡检与隐患工单系统</p>
                 <h1>工单管理首页</h1>
-                <p class="home-subtitle">面向水库、泵站、闸门、堤坝等设施的巡检任务、隐患识别与整改闭环管理。</p>
+                <p class="home-subtitle">面向水库、泵站、闸门、堤坝等设施的巡检任务、巡检记录、人工复核与整改闭环管理。</p>
             </div>
             <div class="home-user-card">
                 <span id="userRole" class="home-role">加载中</span>
@@ -62,8 +62,8 @@
             <div class="home-hero-copy">
                 <span class="home-status-dot"></span>
                 <span>今日工作台</span>
-                <h2>聚焦待处理任务和隐患工单</h2>
-                <p>首页仅汇总现有业务接口数据，不新增后端依赖。接口不可用时会显示降级提示，避免影响页面访问。</p>
+                <h2>聚焦巡检记录和隐患工单</h2>
+                <p>巡检人员提交记录和现场照片后，系统自动关联 AI 识别结果；复核与建单统一回到巡检记录详情页完成。</p>
             </div>
             <div class="home-hero-actions">
                 <a class="home-primary-button" href="${pageContext.request.contextPath}/pages/tasks.jsp">创建巡检任务</a>
@@ -111,10 +111,6 @@
                         <strong>巡检记录上报</strong>
                         <span>提交文字记录、定位信息和现场照片</span>
                     </a>
-                    <a class="home-module-card" href="${pageContext.request.contextPath}/pages/ai-risk.jsp">
-                        <strong>AI 隐患识别</strong>
-                        <span>调用视觉模型识别裂缝、渗漏等风险</span>
-                    </a>
                     <a class="home-module-card" href="${pageContext.request.contextPath}/pages/work-orders.jsp">
                         <strong>隐患工单闭环</strong>
                         <span>建单、分派、整改、验收和日志追踪</span>
@@ -147,9 +143,9 @@
             </div>
             <ol class="home-flow">
                 <li><strong>任务派发</strong><span>管理员创建巡检任务并指定人员</span></li>
-                <li><strong>现场记录</strong><span>巡检人员提交记录和照片</span></li>
-                <li><strong>AI 识别</strong><span>模型输出隐患类型、等级和置信度</span></li>
-                <li><strong>工单整改</strong><span>隐患建单后进入分派和处理</span></li>
+                <li><strong>现场记录</strong><span>巡检人员提交记录和照片，后端自动触发 AI 识别</span></li>
+                <li><strong>详情复核</strong><span>在巡检记录详情查看 AI 结果并人工确认</span></li>
+                <li><strong>工单整改</strong><span>复核确认或手动新增后进入工单处理</span></li>
                 <li><strong>验收归档</strong><span>管理员验收，形成闭环台账</span></li>
             </ol>
         </section>

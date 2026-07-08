@@ -3,22 +3,22 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>AI 隐患识别</title>
+    <title>AI 识别调试</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css">
 </head>
 <body>
 <main class="dashboard">
     <header class="page-header">
         <div>
-            <h1>AI 隐患识别</h1>
-            <p>调用 Qwen3-VL-Flash 识别巡检照片，并保存主隐患与候选隐患</p>
+            <h1>AI 识别调试</h1>
+            <p>管理员调试入口。正式业务请在巡检记录详情页查看 AI 结果、人工复核并生成隐患工单。</p>
         </div>
         <a class="link-button" href="${pageContext.request.contextPath}/pages/dashboard.jsp">返回首页</a>
     </header>
 
     <section class="task-layout">
         <form id="recognizeForm" class="panel">
-            <h2>触发识别</h2>
+            <h2>调试触发识别</h2>
             <div class="form-row">
                 <label for="recordId">巡检记录 ID</label>
                 <input id="recordId" name="recordId" required>
@@ -29,7 +29,7 @@
                     强制重新识别
                 </label>
             </div>
-            <button type="submit">开始识别</button>
+            <button type="submit">调试识别</button>
             <p id="aiMessage" class="message"></p>
         </form>
 
