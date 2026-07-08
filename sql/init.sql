@@ -13,6 +13,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS work_order_log;
 DROP TABLE IF EXISTS risk_work_order;
+DROP TABLE IF EXISTS ai_recognition_candidate;
 DROP TABLE IF EXISTS ai_recognition_result;
 DROP TABLE IF EXISTS inspection_record;
 DROP TABLE IF EXISTS inspection_task;
@@ -129,6 +130,22 @@ CREATE TABLE ai_recognition_result (
   INDEX idx_ai_review_status (review_status),
   INDEX idx_ai_recognized_at (recognized_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='AI识别结果表';
+
+CREATE TABLE ai_recognition_candidate (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT 'AI候选隐患ID',
+  ai_result_id BIGINT NOT NULL COMMENT 'AI识别结果ID',
+  risk_type VARCHAR(50) NOT NULL COMMENT '候选隐患类型',
+  confidence DECIMAL(5,4) NOT NULL DEFAULT 0.0000 COMMENT '候选隐患置信度',
+  description TEXT DEFAULT NULL COMMENT '候选隐患说明',
+  sort_order INT NOT NULL DEFAULT 1 COMMENT '排序，1表示最主要候选',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  CONSTRAINT fk_ai_candidate_result FOREIGN KEY (ai_result_id) REFERENCES ai_recognition_result(id),
+  CONSTRAINT fk_ai_candidate_risk_type FOREIGN KEY (risk_type) REFERENCES risk_type_dict(type_code),
+  CONSTRAINT chk_ai_candidate_confidence CHECK (confidence >= 0 AND confidence <= 1),
+  INDEX idx_ai_candidate_result (ai_result_id),
+  INDEX idx_ai_candidate_risk_type (risk_type),
+  INDEX idx_ai_candidate_sort (ai_result_id, sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='AI候选隐患表';
 
 CREATE TABLE risk_work_order (
   id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '工单ID',
