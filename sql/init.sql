@@ -173,9 +173,9 @@ CREATE TABLE work_order_log (
 
 INSERT INTO sys_user (username, password_hash, real_name, role, phone, status)
 VALUES
-  ('admin', 'admin_hash', '系统管理员', 'ADMIN', '13800000000', 'ENABLED'),
-  ('inspector01', 'inspector_hash', '巡检员张三', 'INSPECTOR', '13800000001', 'ENABLED'),
-  ('handler01', 'handler_hash', '处置员李四', 'HANDLER', '13800000002', 'ENABLED');
+  ('admin', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', '系统管理员', 'ADMIN', '13800000000', 'ENABLED'),
+  ('inspector01', 'd899f47283d49dce931d95081a21c20051d0f70109fd9ae6d6774601274190da', '巡检员张三', 'INSPECTOR', '13800000001', 'ENABLED'),
+  ('handler01', '6acf85df3bd82b666f523903d314256583f650d699cb2f6540f11ff4b49486bc', '处置员李四', 'HANDLER', '13800000002', 'ENABLED');
 
 -- Optional sample task for development and page testing.
 INSERT INTO inspection_task (

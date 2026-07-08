@@ -1,0 +1,42 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>系统首页</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css">
+</head>
+<body>
+<main class="dashboard">
+    <header class="page-header">
+        <div>
+            <h1>巡检工作台</h1>
+            <p>水利设施巡检、AI 辅助识别与隐患工单闭环管理</p>
+        </div>
+        <button id="logoutBtn" type="button">退出</button>
+    </header>
+
+    <section class="summary-grid">
+        <article>
+            <strong>巡检任务</strong>
+            <span>待开发</span>
+        </article>
+        <article>
+            <strong>巡检记录</strong>
+            <span>待开发</span>
+        </article>
+        <article>
+            <strong>隐患工单</strong>
+            <span>待开发</span>
+        </article>
+    </section>
+</main>
+<script>
+    const contextPath = '${pageContext.request.contextPath}';
+    document.getElementById('logoutBtn').addEventListener('click', async function () {
+        await fetch(contextPath + '/api/auth/logout', {method: 'POST'});
+        window.location.href = contextPath + '/pages/login.jsp';
+    });
+</script>
+</body>
+</html>
