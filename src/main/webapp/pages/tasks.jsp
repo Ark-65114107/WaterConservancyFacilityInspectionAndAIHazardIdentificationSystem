@@ -3,108 +3,625 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>巡检任务</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>巡检任务 - 水利设施巡检工单管理平台</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css">
 </head>
-<body>
-<main class="dashboard">
-    <header class="page-header">
-        <div>
-            <h1>巡检任务</h1>
-            <p>创建、派发、领取和打卡巡检任务</p>
+<body class="home-body">
+<div class="home-shell task-admin-shell">
+    <aside class="home-sidebar" aria-label="系统导航">
+        <div class="home-brand">
+            <span class="home-brand-mark">水</span>
+            <div>
+                <strong>水利巡检平台</strong>
+                <small>Inspection Console</small>
+            </div>
         </div>
-        <a class="link-button" href="${pageContext.request.contextPath}/pages/dashboard.jsp">返回首页</a>
-    </header>
 
-    <section class="task-layout">
-        <form id="taskForm" class="panel">
-            <h2>创建任务</h2>
-            <div class="form-row">
-                <label for="facilityName">设施名称</label>
-                <input id="facilityName" name="facilityName" required>
-            </div>
-            <div class="form-row">
-                <label for="facilityType">设施类型</label>
-                <select id="facilityType" name="facilityType" required>
-                    <option value="">请选择</option>
-                    <option value="DAM">堤坝</option>
-                    <option value="GATE">闸门</option>
-                    <option value="PUMP_STATION">泵站</option>
-                    <option value="CHANNEL">渠道</option>
-                    <option value="RESERVOIR">水库</option>
-                    <option value="CULVERT">涵洞</option>
-                    <option value="OTHER">其他</option>
-                </select>
-            </div>
-            <div class="form-row">
-                <label for="location">巡检地点</label>
-                <input id="location" name="location" required>
-            </div>
-            <div class="form-row">
-                <label for="deadline">截止时间</label>
-                <input id="deadline" name="deadline" placeholder="2026-07-15 18:00:00" required>
-            </div>
-            <div class="form-row">
-                <label for="inspectorId">巡检人员 ID</label>
-                <input id="inspectorId" name="inspectorId" placeholder="可选">
-            </div>
-            <div class="form-row">
-                <label for="description">任务说明</label>
-                <input id="description" name="description">
-            </div>
-            <button type="submit">创建任务</button>
-            <p id="taskMessage" class="message"></p>
-        </form>
+        <nav class="home-nav">
+            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/dashboard.jsp">
+                <span>首页总览</span>
+            </a>
+            <a class="home-nav-item active" href="${pageContext.request.contextPath}/pages/tasks.jsp">
+                <span>巡检任务</span>
+            </a>
+            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/records.jsp">
+                <span>巡检记录</span>
+            </a>
+            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/ai-risk.jsp">
+                <span>AI 隐患识别</span>
+            </a>
+            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/work-orders.jsp">
+                <span>隐患工单</span>
+            </a>
+        </nav>
 
-        <section class="panel">
-            <h2>任务列表</h2>
-            <button id="refreshBtn" type="button">刷新</button>
-            <div id="taskList" class="table-list"></div>
+        <div class="home-sidebar-note">
+            <strong>任务闭环</strong>
+            <span>创建任务后进入派发、领取、打卡、记录上报和隐患识别流程</span>
+        </div>
+    </aside>
+
+    <main class="task-admin-main">
+        <header class="task-admin-header">
+            <div>
+                <p class="home-kicker">Inspection Task Management</p>
+                <h1>巡检任务管理</h1>
+                <p>统一管理水库、泵站、闸门、堤坝等设施的巡检任务派发与执行状态。</p>
+            </div>
+            <div class="task-admin-user">
+                <span id="currentRole">加载中</span>
+                <strong id="currentUser">当前用户</strong>
+            </div>
+        </header>
+
+        <section id="taskAlert" class="task-alert" hidden></section>
+
+        <section class="task-stat-grid" aria-label="任务状态统计">
+            <article><span>任务总数</span><strong id="statTotal">--</strong></article>
+            <article><span>待派发</span><strong id="statPendingAssign">--</strong></article>
+            <article><span>执行中</span><strong id="statInProgress">--</strong></article>
+            <article><span>已完成</span><strong id="statCompleted">--</strong></article>
         </section>
+
+        <section class="task-table-panel">
+            <div class="task-panel-toolbar">
+                <div>
+                    <h2>任务列表</h2>
+                    <p>操作按钮位于表格左上角，单行任务支持详情、派发、删除等操作。</p>
+                </div>
+                <div class="task-toolbar-actions">
+                    <button id="createTaskBtn" class="task-primary-btn" type="button">创建任务</button>
+                    <button id="refreshTaskBtn" class="task-secondary-btn" type="button">刷新</button>
+                </div>
+            </div>
+
+            <form id="filterForm" class="task-filter-bar">
+                <label>
+                    <span>任务编号</span>
+                    <input id="filterTaskNo" name="taskNo" placeholder="TASK202607080001">
+                </label>
+                <label>
+                    <span>设施名称</span>
+                    <input id="filterFacilityName" name="facilityName" placeholder="输入设施名称">
+                </label>
+                <label>
+                    <span>设施类型</span>
+                    <select id="filterFacilityType" name="facilityType">
+                        <option value="">全部类型</option>
+                        <option value="DAM">堤坝</option>
+                        <option value="GATE">闸门</option>
+                        <option value="PUMP_STATION">泵站</option>
+                        <option value="CHANNEL">渠道</option>
+                        <option value="RESERVOIR">水库</option>
+                        <option value="CULVERT">涵洞</option>
+                        <option value="OTHER">其他</option>
+                    </select>
+                </label>
+                <label>
+                    <span>任务状态</span>
+                    <select id="filterStatus" name="status">
+                        <option value="">全部状态</option>
+                        <option value="PENDING_ASSIGN">待派发</option>
+                        <option value="PENDING_ACCEPT">待领取</option>
+                        <option value="IN_PROGRESS">执行中</option>
+                        <option value="CHECKED_IN">已打卡</option>
+                        <option value="COMPLETED">已完成</option>
+                        <option value="CANCELLED">已取消</option>
+                    </select>
+                </label>
+                <button class="task-secondary-btn" type="submit">查询</button>
+                <button id="resetFilterBtn" class="task-ghost-btn" type="button">重置</button>
+            </form>
+
+            <div class="task-table-wrap">
+                <table class="task-data-table">
+                    <thead>
+                    <tr>
+                        <th>任务编号</th>
+                        <th>设施信息</th>
+                        <th>巡检地点</th>
+                        <th>巡检人员</th>
+                        <th>截止时间</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="taskTableBody">
+                    <tr>
+                        <td colspan="7" class="task-table-empty">正在加载任务数据</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div id="taskModal" class="task-modal" hidden>
+    <div class="task-modal-backdrop" data-close-modal></div>
+    <section class="task-modal-panel" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+        <header class="task-modal-header">
+            <div>
+                <h2 id="taskModalTitle">创建任务</h2>
+                <p id="taskModalHint">填写设施、地点、截止时间等信息后创建巡检任务。</p>
+            </div>
+            <button class="task-icon-btn" type="button" data-close-modal>关闭</button>
+        </header>
+
+        <form id="taskForm" class="task-modal-form">
+            <input id="modalTaskId" name="taskId" type="hidden">
+            <div class="task-form-grid">
+                <label>
+                    <span>设施名称</span>
+                    <input id="facilityName" name="facilityName" required>
+                </label>
+                <label>
+                    <span>设施类型</span>
+                    <select id="facilityType" name="facilityType" required>
+                        <option value="">请选择</option>
+                        <option value="DAM">堤坝</option>
+                        <option value="GATE">闸门</option>
+                        <option value="PUMP_STATION">泵站</option>
+                        <option value="CHANNEL">渠道</option>
+                        <option value="RESERVOIR">水库</option>
+                        <option value="CULVERT">涵洞</option>
+                        <option value="OTHER">其他</option>
+                    </select>
+                </label>
+                <label>
+                    <span>巡检地点</span>
+                    <input id="location" name="location" required>
+                </label>
+                <label>
+                    <span>截止时间</span>
+                    <input id="deadline" name="deadline" placeholder="2026-07-15 18:00:00" required>
+                </label>
+                <label>
+                    <span>巡检人员 ID</span>
+                    <input id="inspectorId" name="inspectorId" placeholder="可选">
+                </label>
+                <label>
+                    <span>任务编号</span>
+                    <input id="taskNoView" disabled placeholder="创建后生成">
+                </label>
+            </div>
+            <label class="task-form-full">
+                <span>任务说明</span>
+                <textarea id="description" name="description" rows="4"></textarea>
+            </label>
+            <p id="taskMessage" class="task-form-message"></p>
+            <footer class="task-modal-footer">
+                <button class="task-ghost-btn" type="button" data-close-modal>取消</button>
+                <button id="taskSubmitBtn" class="task-primary-btn" type="submit">保存</button>
+            </footer>
+        </form>
     </section>
-</main>
+</div>
+
+<div id="assignModal" class="task-modal" hidden>
+    <div class="task-modal-backdrop" data-close-assign></div>
+    <section class="task-modal-panel task-modal-small" role="dialog" aria-modal="true" aria-labelledby="assignModalTitle">
+        <header class="task-modal-header">
+            <div>
+                <h2 id="assignModalTitle">派发任务</h2>
+                <p>将待派发任务指定给巡检人员。</p>
+            </div>
+            <button class="task-icon-btn" type="button" data-close-assign>关闭</button>
+        </header>
+        <form id="assignForm" class="task-modal-form">
+            <input id="assignTaskId" name="taskId" type="hidden">
+            <label class="task-form-full">
+                <span>巡检人员 ID</span>
+                <input id="assignInspectorId" name="inspectorId" required>
+            </label>
+            <p id="assignMessage" class="task-form-message"></p>
+            <footer class="task-modal-footer">
+                <button class="task-ghost-btn" type="button" data-close-assign>取消</button>
+                <button class="task-primary-btn" type="submit">确认派发</button>
+            </footer>
+        </form>
+    </section>
+</div>
+
+<div id="checkInModal" class="task-modal" hidden>
+    <div class="task-modal-backdrop" data-close-checkin></div>
+    <section class="task-modal-panel task-modal-small" role="dialog" aria-modal="true" aria-labelledby="checkInModalTitle">
+        <header class="task-modal-header">
+            <div>
+                <h2 id="checkInModalTitle">巡检打卡</h2>
+                <p>记录现场打卡地点后进入巡检记录提交流程。</p>
+            </div>
+            <button class="task-icon-btn" type="button" data-close-checkin>关闭</button>
+        </header>
+        <form id="checkInForm" class="task-modal-form">
+            <input id="checkInTaskId" name="taskId" type="hidden">
+            <label class="task-form-full">
+                <span>打卡地点</span>
+                <input id="checkInLocation" name="checkInLocation" required>
+            </label>
+            <p id="checkInMessage" class="task-form-message"></p>
+            <footer class="task-modal-footer">
+                <button class="task-ghost-btn" type="button" data-close-checkin>取消</button>
+                <button class="task-primary-btn" type="submit">提交打卡</button>
+            </footer>
+        </form>
+    </section>
+</div>
+
 <script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
-    const message = document.getElementById('taskMessage');
-    const taskList = document.getElementById('taskList');
+    WaterInspection.contextPath = contextPath;
 
-    async function loadTasks() {
-        const response = await fetch(contextPath + '/api/tasks?pageSize=20');
-        const result = await WaterInspection.parseJsonResponse(response);
-        if (result.code !== 200) {
-            taskList.textContent = result.message || '加载失败';
-            return;
-        }
-        taskList.innerHTML = result.data.records.map(task => `
-            <article class="list-row">
-                <strong>${task.taskNo}</strong>
-                <span>${task.facilityName} / ${task.facilityType}</span>
-                <span>${task.location}</span>
-                <span>${task.status}</span>
-                <a href="${contextPath}/pages/records.jsp?taskId=${task.id}">提交记录</a>
-            </article>
-        `).join('');
+    const facilityTypeLabels = {
+        DAM: '堤坝',
+        GATE: '闸门',
+        PUMP_STATION: '泵站',
+        CHANNEL: '渠道',
+        RESERVOIR: '水库',
+        CULVERT: '涵洞',
+        OTHER: '其他'
+    };
+
+    const statusLabels = {
+        PENDING_ASSIGN: '待派发',
+        PENDING_ACCEPT: '待领取',
+        IN_PROGRESS: '执行中',
+        CHECKED_IN: '已打卡',
+        COMPLETED: '已完成',
+        CANCELLED: '已取消'
+    };
+
+    const roleLabels = {
+        ADMIN: '系统管理员',
+        INSPECTOR: '巡检人员',
+        HANDLER: '处置人员'
+    };
+
+    let taskCache = [];
+    let currentUser = null;
+
+    function byId(id) {
+        return document.getElementById(id);
     }
 
-    document.getElementById('taskForm').addEventListener('submit', async function (event) {
-        event.preventDefault();
-        message.textContent = '';
-        const formData = new URLSearchParams(new FormData(event.target));
-        const response = await fetch(contextPath + '/api/tasks', {
+    function setAlert(message, type) {
+        const alert = byId('taskAlert');
+        alert.hidden = false;
+        alert.className = 'task-alert ' + (type || 'info');
+        alert.textContent = message;
+    }
+
+    function clearAlert() {
+        byId('taskAlert').hidden = true;
+    }
+
+    function labelOf(map, value) {
+        return map[value] || value || '-';
+    }
+
+    function formatDateTime(value) {
+        if (!value) {
+            return '-';
+        }
+        return String(value).replace('T', ' ');
+    }
+
+    function requestJson(url, options) {
+        return fetch(contextPath + url, options).then(function (response) {
+            return WaterInspection.parseJsonResponse(response);
+        });
+    }
+
+    function postUrlEncoded(url, data) {
+        return requestJson(url, {
             method: 'POST',
             headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
-            body: formData
+            body: new URLSearchParams(data)
         });
-        const result = await WaterInspection.parseJsonResponse(response);
-        message.textContent = result.message;
-        if (result.code === 200) {
-            event.target.reset();
-            await loadTasks();
+    }
+
+    function buildTaskQuery() {
+        const params = new URLSearchParams();
+        params.set('pageSize', '50');
+        ['taskNo', 'facilityName', 'facilityType', 'status'].forEach(function (name) {
+            const value = byId('filter' + name.charAt(0).toUpperCase() + name.slice(1)).value.trim();
+            if (value) {
+                params.set(name, value);
+            }
+        });
+        return params.toString();
+    }
+
+    function updateStats(tasks, total) {
+        byId('statTotal').textContent = String(total);
+        byId('statPendingAssign').textContent = String(tasks.filter(function (task) {
+            return task.status === 'PENDING_ASSIGN';
+        }).length);
+        byId('statInProgress').textContent = String(tasks.filter(function (task) {
+            return task.status === 'IN_PROGRESS' || task.status === 'CHECKED_IN';
+        }).length);
+        byId('statCompleted').textContent = String(tasks.filter(function (task) {
+            return task.status === 'COMPLETED';
+        }).length);
+    }
+
+    function createCell(text) {
+        const td = document.createElement('td');
+        td.textContent = text;
+        return td;
+    }
+
+    function createActionButton(text, className, handler) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = className;
+        button.textContent = text;
+        button.addEventListener('click', handler);
+        return button;
+    }
+
+    function renderTasks(tasks) {
+        const tbody = byId('taskTableBody');
+        tbody.innerHTML = '';
+
+        if (tasks.length === 0) {
+            const row = document.createElement('tr');
+            const empty = document.createElement('td');
+            empty.colSpan = 7;
+            empty.className = 'task-table-empty';
+            empty.textContent = '暂无巡检任务';
+            row.appendChild(empty);
+            tbody.appendChild(row);
+            return;
         }
+
+        tasks.forEach(function (task) {
+            const row = document.createElement('tr');
+
+            const taskNoCell = document.createElement('td');
+            const taskNo = document.createElement('strong');
+            taskNo.textContent = task.taskNo || '-';
+            const taskId = document.createElement('span');
+            taskId.textContent = 'ID ' + task.id;
+            taskNoCell.appendChild(taskNo);
+            taskNoCell.appendChild(taskId);
+            row.appendChild(taskNoCell);
+
+            const facilityCell = document.createElement('td');
+            const facilityName = document.createElement('strong');
+            facilityName.textContent = task.facilityName || '-';
+            const facilityType = document.createElement('span');
+            facilityType.textContent = labelOf(facilityTypeLabels, task.facilityType);
+            facilityCell.appendChild(facilityName);
+            facilityCell.appendChild(facilityType);
+            row.appendChild(facilityCell);
+
+            row.appendChild(createCell(task.location || '-'));
+            row.appendChild(createCell(task.inspectorName || (task.inspectorId ? 'ID ' + task.inspectorId : '未派发')));
+            row.appendChild(createCell(formatDateTime(task.deadline)));
+
+            const statusCell = document.createElement('td');
+            const badge = document.createElement('span');
+            badge.className = 'task-status-badge status-' + String(task.status || '').toLowerCase().replace(/_/g, '-');
+            badge.textContent = labelOf(statusLabels, task.status);
+            statusCell.appendChild(badge);
+            row.appendChild(statusCell);
+
+            const actionCell = document.createElement('td');
+            const actions = document.createElement('div');
+            actions.className = 'task-row-actions';
+            actions.appendChild(createActionButton('编辑', 'task-link-btn', function () {
+                openEditModal(task.id);
+            }));
+            actions.appendChild(createActionButton('派发', 'task-link-btn', function () {
+                openAssignModal(task);
+            }));
+            actions.appendChild(createActionButton('打卡', 'task-link-btn', function () {
+                openCheckInModal(task);
+            }));
+            actions.appendChild(createActionButton('记录', 'task-link-btn', function () {
+                window.location.href = contextPath + '/pages/records.jsp?taskId=' + encodeURIComponent(task.id);
+            }));
+            actions.appendChild(createActionButton('删除', 'task-danger-btn', function () {
+                cancelTask(task);
+            }));
+            actionCell.appendChild(actions);
+            row.appendChild(actionCell);
+
+            tbody.appendChild(row);
+        });
+    }
+
+    function loadCurrentUser() {
+        return requestJson('/api/auth/current').then(function (result) {
+            if (result.code === 200 && result.data) {
+                currentUser = result.data;
+                byId('currentUser').textContent = result.data.realName || result.data.username || '当前用户';
+                byId('currentRole').textContent = roleLabels[result.data.role] || result.data.role || '已登录';
+            }
+        });
+    }
+
+    function loadTasks() {
+        clearAlert();
+        const tbody = byId('taskTableBody');
+        tbody.innerHTML = '<tr><td colspan="7" class="task-table-empty">正在加载任务数据</td></tr>';
+        return requestJson('/api/tasks?' + buildTaskQuery()).then(function (result) {
+            if (result.code !== 200) {
+                taskCache = [];
+                renderTasks([]);
+                updateStats([], 0);
+                setAlert(result.message || '任务列表加载失败', 'error');
+                return;
+            }
+            taskCache = Array.isArray(result.data.records) ? result.data.records : [];
+            renderTasks(taskCache);
+            updateStats(taskCache, typeof result.data.total === 'number' ? result.data.total : taskCache.length);
+        });
+    }
+
+    function resetTaskForm() {
+        byId('taskForm').reset();
+        byId('modalTaskId').value = '';
+        byId('taskNoView').value = '';
+        byId('taskMessage').textContent = '';
+        Array.prototype.forEach.call(byId('taskForm').elements, function (field) {
+            if (field.id !== 'taskNoView') {
+                field.disabled = false;
+            }
+        });
+        byId('taskSubmitBtn').disabled = false;
+        byId('taskSubmitBtn').textContent = '保存';
+    }
+
+    function openCreateModal() {
+        resetTaskForm();
+        byId('taskModalTitle').textContent = '创建巡检任务';
+        byId('taskModalHint').textContent = '填写设施、地点、截止时间等信息后创建巡检任务。';
+        byId('taskSubmitBtn').textContent = '创建任务';
+        byId('taskModal').hidden = false;
+    }
+
+    function fillTaskForm(task) {
+        byId('modalTaskId').value = task.id || '';
+        byId('facilityName').value = task.facilityName || '';
+        byId('facilityType').value = task.facilityType || '';
+        byId('location').value = task.location || '';
+        byId('deadline').value = formatDateTime(task.deadline);
+        byId('inspectorId').value = task.inspectorId || '';
+        byId('taskNoView').value = task.taskNo || '';
+        byId('description').value = task.description || '';
+    }
+
+    function openEditModal(taskId) {
+        resetTaskForm();
+        byId('taskModalTitle').textContent = '任务详情';
+        byId('taskModalHint').textContent = '当前后端未提供任务编辑保存接口，此弹窗用于查看任务详情。';
+        byId('taskSubmitBtn').disabled = true;
+        byId('taskSubmitBtn').textContent = '暂无保存接口';
+        byId('taskMessage').textContent = '如需支持编辑保存，需要后端新增任务更新接口后再接入。';
+        byId('taskModal').hidden = false;
+
+        requestJson('/api/tasks/detail?taskId=' + encodeURIComponent(taskId)).then(function (result) {
+            if (result.code !== 200) {
+                byId('taskMessage').textContent = result.message || '任务详情加载失败';
+                return;
+            }
+            fillTaskForm(result.data);
+            Array.prototype.forEach.call(byId('taskForm').elements, function (field) {
+                if (field.type !== 'button') {
+                    field.disabled = true;
+                }
+            });
+            byId('taskSubmitBtn').disabled = true;
+        });
+    }
+
+    function closeTaskModal() {
+        byId('taskModal').hidden = true;
+    }
+
+    function openAssignModal(task) {
+        byId('assignForm').reset();
+        byId('assignTaskId').value = task.id;
+        byId('assignInspectorId').value = task.inspectorId || '';
+        byId('assignMessage').textContent = '';
+        byId('assignModal').hidden = false;
+    }
+
+    function closeAssignModal() {
+        byId('assignModal').hidden = true;
+    }
+
+    function openCheckInModal(task) {
+        byId('checkInForm').reset();
+        byId('checkInTaskId').value = task.id;
+        byId('checkInLocation').value = task.checkInLocation || task.location || '';
+        byId('checkInMessage').textContent = '';
+        byId('checkInModal').hidden = false;
+    }
+
+    function closeCheckInModal() {
+        byId('checkInModal').hidden = true;
+    }
+
+    function cancelTask(task) {
+        if (!window.confirm('确认删除该任务吗？当前后端将执行取消任务操作。')) {
+            return;
+        }
+        postUrlEncoded('/api/tasks/cancel', {taskId: task.id}).then(function (result) {
+            if (result.code !== 200) {
+                setAlert(result.message || '删除任务失败', 'error');
+                return;
+            }
+            setAlert(result.message || '任务已取消', 'success');
+            loadTasks();
+        });
+    }
+
+    byId('createTaskBtn').addEventListener('click', openCreateModal);
+    byId('refreshTaskBtn').addEventListener('click', loadTasks);
+    byId('resetFilterBtn').addEventListener('click', function () {
+        byId('filterForm').reset();
+        loadTasks();
+    });
+    byId('filterForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        loadTasks();
     });
 
-    document.getElementById('refreshBtn').addEventListener('click', loadTasks);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-close-modal]'), function (element) {
+        element.addEventListener('click', closeTaskModal);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-close-assign]'), function (element) {
+        element.addEventListener('click', closeAssignModal);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-close-checkin]'), function (element) {
+        element.addEventListener('click', closeCheckInModal);
+    });
+
+    byId('taskForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        byId('taskMessage').textContent = '';
+        postUrlEncoded('/api/tasks', new FormData(event.target)).then(function (result) {
+            byId('taskMessage').textContent = result.message || '';
+            if (result.code === 200) {
+                closeTaskModal();
+                setAlert(result.message || '任务创建成功', 'success');
+                loadTasks();
+            }
+        });
+    });
+
+    byId('assignForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        byId('assignMessage').textContent = '';
+        postUrlEncoded('/api/tasks/assign', new FormData(event.target)).then(function (result) {
+            byId('assignMessage').textContent = result.message || '';
+            if (result.code === 200) {
+                closeAssignModal();
+                setAlert(result.message || '任务派发成功', 'success');
+                loadTasks();
+            }
+        });
+    });
+
+    byId('checkInForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        byId('checkInMessage').textContent = '';
+        postUrlEncoded('/api/tasks/check-in', new FormData(event.target)).then(function (result) {
+            byId('checkInMessage').textContent = result.message || '';
+            if (result.code === 200) {
+                closeCheckInModal();
+                setAlert(result.message || '巡检打卡成功', 'success');
+                loadTasks();
+            }
+        });
+    });
+
+    loadCurrentUser();
     loadTasks();
 </script>
 </body>
