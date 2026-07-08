@@ -16,6 +16,8 @@ DROP TABLE IF EXISTS risk_work_order;
 DROP TABLE IF EXISTS ai_recognition_result;
 DROP TABLE IF EXISTS inspection_record;
 DROP TABLE IF EXISTS inspection_task;
+DROP TABLE IF EXISTS risk_type_dict;
+DROP TABLE IF EXISTS facility_type_dict;
 DROP TABLE IF EXISTS sys_user;
 
 SET FOREIGN_KEY_CHECKS = 1;
@@ -36,6 +38,28 @@ CREATE TABLE sys_user (
   CONSTRAINT chk_user_status CHECK (status IN ('ENABLED', 'DISABLED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='系统用户表';
 
+CREATE TABLE facility_type_dict (
+  type_code VARCHAR(50) PRIMARY KEY COMMENT '设施类型编码',
+  type_name VARCHAR(50) NOT NULL COMMENT '设施类型名称',
+  description VARCHAR(255) DEFAULT NULL COMMENT '说明',
+  sort_order INT NOT NULL DEFAULT 0 COMMENT '排序',
+  enabled TINYINT NOT NULL DEFAULT 1 COMMENT '是否启用',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  INDEX idx_facility_type_enabled (enabled),
+  INDEX idx_facility_type_sort (sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='设施类型字典表';
+
+CREATE TABLE risk_type_dict (
+  type_code VARCHAR(50) PRIMARY KEY COMMENT '隐患类型编码',
+  type_name VARCHAR(50) NOT NULL COMMENT '隐患类型名称',
+  description VARCHAR(255) DEFAULT NULL COMMENT '说明',
+  sort_order INT NOT NULL DEFAULT 0 COMMENT '排序',
+  enabled TINYINT NOT NULL DEFAULT 1 COMMENT '是否启用',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  INDEX idx_risk_type_enabled (enabled),
+  INDEX idx_risk_type_sort (sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='隐患类型字典表';
+
 CREATE TABLE inspection_task (
   id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '任务ID',
   task_no VARCHAR(40) NOT NULL UNIQUE COMMENT '任务编号',
@@ -51,6 +75,7 @@ CREATE TABLE inspection_task (
   check_in_location VARCHAR(255) DEFAULT NULL COMMENT '打卡地点',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  CONSTRAINT fk_task_facility_type FOREIGN KEY (facility_type) REFERENCES facility_type_dict(type_code),
   CONSTRAINT fk_task_creator FOREIGN KEY (creator_id) REFERENCES sys_user(id),
   CONSTRAINT fk_task_inspector FOREIGN KEY (inspector_id) REFERENCES sys_user(id),
   CONSTRAINT chk_task_status CHECK (
@@ -93,10 +118,8 @@ CREATE TABLE ai_recognition_result (
   recognized_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '识别时间',
   reviewed_at DATETIME DEFAULT NULL COMMENT '复核时间',
   CONSTRAINT fk_ai_record FOREIGN KEY (record_id) REFERENCES inspection_record(id),
+  CONSTRAINT fk_ai_risk_type FOREIGN KEY (risk_type) REFERENCES risk_type_dict(type_code),
   CONSTRAINT fk_ai_review_user FOREIGN KEY (review_user_id) REFERENCES sys_user(id),
-  CONSTRAINT chk_ai_risk_type CHECK (
-    risk_type IN ('CRACK', 'RUST', 'SEEPAGE', 'DEFORMATION', 'BLOCKAGE', 'NORMAL', 'OTHER')
-  ),
   CONSTRAINT chk_ai_review_status CHECK (
     review_status IN ('AUTO_SUGGESTED', 'PENDING_REVIEW', 'CONFIRMED', 'REJECTED', 'NORMAL', 'FAILED')
   ),
@@ -132,13 +155,11 @@ CREATE TABLE risk_work_order (
   CONSTRAINT fk_work_order_task FOREIGN KEY (task_id) REFERENCES inspection_task(id),
   CONSTRAINT fk_work_order_record FOREIGN KEY (record_id) REFERENCES inspection_record(id),
   CONSTRAINT fk_work_order_ai FOREIGN KEY (ai_result_id) REFERENCES ai_recognition_result(id),
+  CONSTRAINT fk_work_order_risk_type FOREIGN KEY (risk_type) REFERENCES risk_type_dict(type_code),
   CONSTRAINT fk_work_order_manual_creator FOREIGN KEY (manual_creator_id) REFERENCES sys_user(id),
   CONSTRAINT fk_work_order_confirm_user FOREIGN KEY (confirm_user_id) REFERENCES sys_user(id),
   CONSTRAINT fk_work_order_handler FOREIGN KEY (handler_id) REFERENCES sys_user(id),
   CONSTRAINT chk_work_order_source CHECK (source IN ('AI_SUGGESTED', 'AI_REVIEW', 'MANUAL')),
-  CONSTRAINT chk_work_order_risk_type CHECK (
-    risk_type IN ('CRACK', 'RUST', 'SEEPAGE', 'DEFORMATION', 'BLOCKAGE', 'NORMAL', 'OTHER')
-  ),
   CONSTRAINT chk_work_order_risk_level CHECK (risk_level IN ('LOW', 'MEDIUM', 'HIGH')),
   CONSTRAINT chk_work_order_confirm_status CHECK (confirm_status IN ('PENDING_CONFIRM', 'CONFIRMED', 'REJECTED')),
   CONSTRAINT chk_work_order_status CHECK (
@@ -177,6 +198,26 @@ VALUES
   ('inspector01', 'd899f47283d49dce931d95081a21c20051d0f70109fd9ae6d6774601274190da', '巡检员张三', 'INSPECTOR', '13800000001', 'ENABLED'),
   ('handler01', '6acf85df3bd82b666f523903d314256583f650d699cb2f6540f11ff4b49486bc', '处置员李四', 'HANDLER', '13800000002', 'ENABLED');
 
+INSERT INTO facility_type_dict (type_code, type_name, description, sort_order, enabled)
+VALUES
+  ('DAM', '堤坝', '堤防、大坝等挡水建筑物', 10, 1),
+  ('GATE', '闸门', '水闸、泄洪闸、节制闸等设施', 20, 1),
+  ('PUMP_STATION', '泵站', '排涝、灌溉、供水泵站', 30, 1),
+  ('CHANNEL', '渠道', '输水渠道、排水渠道', 40, 1),
+  ('RESERVOIR', '水库', '水库主体及附属设施', 50, 1),
+  ('CULVERT', '涵洞', '涵洞、穿堤建筑物', 60, 1),
+  ('OTHER', '其他', '其他水利设施', 99, 1);
+
+INSERT INTO risk_type_dict (type_code, type_name, description, sort_order, enabled)
+VALUES
+  ('CRACK', '裂缝', '堤坝、墙体、混凝土结构表面裂缝', 10, 1),
+  ('RUST', '锈蚀', '闸门、金属构件锈蚀', 20, 1),
+  ('SEEPAGE', '渗漏', '堤坝、渠道、水工结构渗水', 30, 1),
+  ('DEFORMATION', '变形', '沉降、错位、结构变形', 40, 1),
+  ('BLOCKAGE', '堵塞', '渠道、排水口、涵洞堵塞', 50, 1),
+  ('NORMAL', '正常', '未发现明显隐患', 90, 1),
+  ('OTHER', '其他', '不属于固定分类的异常问题', 99, 1);
+
 -- Optional sample task for development and page testing.
 INSERT INTO inspection_task (
   task_no,
@@ -192,7 +233,7 @@ INSERT INTO inspection_task (
 VALUES (
   'TASK202607080001',
   '一号堤坝',
-  '堤坝',
+  'DAM',
   '东城区水利管理站一号堤段',
   '检查堤坝表面裂缝、渗漏、沉降等情况',
   1,

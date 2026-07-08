@@ -25,7 +25,16 @@
             </div>
             <div class="form-row">
                 <label for="facilityType">设施类型</label>
-                <input id="facilityType" name="facilityType" placeholder="堤坝/闸门/泵站" required>
+                <select id="facilityType" name="facilityType" required>
+                    <option value="">请选择</option>
+                    <option value="DAM">堤坝</option>
+                    <option value="GATE">闸门</option>
+                    <option value="PUMP_STATION">泵站</option>
+                    <option value="CHANNEL">渠道</option>
+                    <option value="RESERVOIR">水库</option>
+                    <option value="CULVERT">涵洞</option>
+                    <option value="OTHER">其他</option>
+                </select>
             </div>
             <div class="form-row">
                 <label for="location">巡检地点</label>
