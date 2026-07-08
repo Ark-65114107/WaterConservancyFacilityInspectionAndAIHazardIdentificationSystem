@@ -1,0 +1,16 @@
+target/
+*.class
+*.war
+*.ear
+
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+
+logs/
+uploads/
+*.log
+
+.env
