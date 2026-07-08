@@ -17,9 +17,9 @@
     </header>
 
     <section class="summary-grid">
-        <article>
+        <article onclick="window.location.href='${pageContext.request.contextPath}/pages/tasks.jsp'">
             <strong>巡检任务</strong>
-            <span>待开发</span>
+            <span>创建、派发、领取、打卡</span>
         </article>
         <article>
             <strong>巡检记录</strong>
