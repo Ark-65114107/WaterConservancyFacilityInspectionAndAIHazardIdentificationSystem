@@ -1,0 +1,202 @@
+-- Water Conservancy Facility Inspection and AI Hazard Identification System
+-- Database initialization script
+-- MySQL 8.x / utf8mb4
+
+CREATE DATABASE IF NOT EXISTS water_inspection
+  DEFAULT CHARACTER SET utf8mb4
+  COLLATE utf8mb4_general_ci;
+
+USE water_inspection;
+
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
+DROP TABLE IF EXISTS work_order_log;
+DROP TABLE IF EXISTS risk_work_order;
+DROP TABLE IF EXISTS ai_recognition_result;
+DROP TABLE IF EXISTS inspection_record;
+DROP TABLE IF EXISTS inspection_task;
+DROP TABLE IF EXISTS sys_user;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+CREATE TABLE sys_user (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '用户ID',
+  username VARCHAR(50) NOT NULL UNIQUE COMMENT '登录账号',
+  password_hash VARCHAR(255) NOT NULL COMMENT '密码哈希',
+  real_name VARCHAR(50) NOT NULL COMMENT '真实姓名',
+  role VARCHAR(20) NOT NULL COMMENT '用户角色: ADMIN/INSPECTOR/HANDLER',
+  phone VARCHAR(20) DEFAULT NULL COMMENT '手机号',
+  status VARCHAR(20) NOT NULL DEFAULT 'ENABLED' COMMENT '用户状态: ENABLED/DISABLED',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  INDEX idx_user_role (role),
+  INDEX idx_user_status (status),
+  CONSTRAINT chk_user_role CHECK (role IN ('ADMIN', 'INSPECTOR', 'HANDLER')),
+  CONSTRAINT chk_user_status CHECK (status IN ('ENABLED', 'DISABLED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='系统用户表';
+
+CREATE TABLE inspection_task (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '任务ID',
+  task_no VARCHAR(40) NOT NULL UNIQUE COMMENT '任务编号',
+  facility_name VARCHAR(100) NOT NULL COMMENT '设施名称',
+  facility_type VARCHAR(50) NOT NULL COMMENT '设施类型',
+  location VARCHAR(255) NOT NULL COMMENT '巡检地点',
+  description TEXT DEFAULT NULL COMMENT '任务说明',
+  creator_id BIGINT NOT NULL COMMENT '创建人ID',
+  inspector_id BIGINT DEFAULT NULL COMMENT '巡检人员ID',
+  status VARCHAR(30) NOT NULL DEFAULT 'PENDING_ASSIGN' COMMENT '任务状态',
+  deadline DATETIME NOT NULL COMMENT '截止时间',
+  check_in_time DATETIME DEFAULT NULL COMMENT '打卡时间',
+  check_in_location VARCHAR(255) DEFAULT NULL COMMENT '打卡地点',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  CONSTRAINT fk_task_creator FOREIGN KEY (creator_id) REFERENCES sys_user(id),
+  CONSTRAINT fk_task_inspector FOREIGN KEY (inspector_id) REFERENCES sys_user(id),
+  CONSTRAINT chk_task_status CHECK (
+    status IN ('PENDING_ASSIGN', 'PENDING_ACCEPT', 'IN_PROGRESS', 'CHECKED_IN', 'COMPLETED', 'CANCELLED')
+  ),
+  INDEX idx_task_status (status),
+  INDEX idx_task_inspector (inspector_id),
+  INDEX idx_task_facility (facility_name),
+  INDEX idx_task_deadline (deadline)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='巡检任务表';
+
+CREATE TABLE inspection_record (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '巡检记录ID',
+  task_id BIGINT NOT NULL COMMENT '巡检任务ID',
+  inspector_id BIGINT NOT NULL COMMENT '巡检人员ID',
+  content TEXT NOT NULL COMMENT '巡检文字记录',
+  photo_path VARCHAR(500) NOT NULL COMMENT '巡检照片路径',
+  check_in_location VARCHAR(255) DEFAULT NULL COMMENT '记录提交位置',
+  longitude DECIMAL(10,6) DEFAULT NULL COMMENT '经度',
+  latitude DECIMAL(10,6) DEFAULT NULL COMMENT '纬度',
+  remark TEXT DEFAULT NULL COMMENT '备注',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  CONSTRAINT fk_record_task FOREIGN KEY (task_id) REFERENCES inspection_task(id),
+  CONSTRAINT fk_record_inspector FOREIGN KEY (inspector_id) REFERENCES sys_user(id),
+  INDEX idx_record_task (task_id),
+  INDEX idx_record_inspector (inspector_id),
+  INDEX idx_record_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='巡检记录表';
+
+CREATE TABLE ai_recognition_result (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT 'AI识别结果ID',
+  record_id BIGINT NOT NULL COMMENT '巡检记录ID',
+  risk_type VARCHAR(50) NOT NULL COMMENT '隐患类型',
+  confidence DECIMAL(5,4) NOT NULL DEFAULT 0.0000 COMMENT '置信度',
+  description TEXT DEFAULT NULL COMMENT 'AI识别说明',
+  review_status VARCHAR(30) NOT NULL DEFAULT 'PENDING_REVIEW' COMMENT '人工复核状态',
+  review_user_id BIGINT DEFAULT NULL COMMENT '复核人ID',
+  review_comment TEXT DEFAULT NULL COMMENT '复核意见',
+  recognized_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '识别时间',
+  reviewed_at DATETIME DEFAULT NULL COMMENT '复核时间',
+  CONSTRAINT fk_ai_record FOREIGN KEY (record_id) REFERENCES inspection_record(id),
+  CONSTRAINT fk_ai_review_user FOREIGN KEY (review_user_id) REFERENCES sys_user(id),
+  CONSTRAINT chk_ai_risk_type CHECK (
+    risk_type IN ('CRACK', 'RUST', 'SEEPAGE', 'DEFORMATION', 'BLOCKAGE', 'NORMAL', 'OTHER')
+  ),
+  CONSTRAINT chk_ai_review_status CHECK (
+    review_status IN ('AUTO_SUGGESTED', 'PENDING_REVIEW', 'CONFIRMED', 'REJECTED', 'NORMAL', 'FAILED')
+  ),
+  CONSTRAINT chk_ai_confidence CHECK (confidence >= 0 AND confidence <= 1),
+  INDEX idx_ai_record (record_id),
+  INDEX idx_ai_risk_type (risk_type),
+  INDEX idx_ai_review_status (review_status),
+  INDEX idx_ai_recognized_at (recognized_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='AI识别结果表';
+
+CREATE TABLE risk_work_order (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '工单ID',
+  order_no VARCHAR(40) NOT NULL UNIQUE COMMENT '工单编号',
+  task_id BIGINT NOT NULL COMMENT '来源巡检任务ID',
+  record_id BIGINT NOT NULL COMMENT '来源巡检记录ID',
+  ai_result_id BIGINT DEFAULT NULL COMMENT '关联AI识别结果ID',
+  source VARCHAR(30) NOT NULL COMMENT '工单来源',
+  risk_type VARCHAR(50) NOT NULL COMMENT '隐患类型',
+  risk_level VARCHAR(20) NOT NULL COMMENT '隐患等级',
+  risk_description TEXT NOT NULL COMMENT '隐患描述',
+  rectification_suggestion TEXT DEFAULT NULL COMMENT '整改建议',
+  manual_creator_id BIGINT DEFAULT NULL COMMENT '手动建单人ID',
+  confirm_status VARCHAR(30) NOT NULL DEFAULT 'CONFIRMED' COMMENT '确认状态',
+  confirm_user_id BIGINT DEFAULT NULL COMMENT '确认人ID',
+  confirm_comment TEXT DEFAULT NULL COMMENT '确认意见',
+  handler_id BIGINT DEFAULT NULL COMMENT '处置人员ID',
+  status VARCHAR(30) NOT NULL DEFAULT 'PENDING_ASSIGN' COMMENT '工单状态',
+  handle_result TEXT DEFAULT NULL COMMENT '整改结果',
+  handle_photo_path VARCHAR(500) DEFAULT NULL COMMENT '整改后照片路径',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  closed_at DATETIME DEFAULT NULL COMMENT '关闭时间',
+  CONSTRAINT fk_work_order_task FOREIGN KEY (task_id) REFERENCES inspection_task(id),
+  CONSTRAINT fk_work_order_record FOREIGN KEY (record_id) REFERENCES inspection_record(id),
+  CONSTRAINT fk_work_order_ai FOREIGN KEY (ai_result_id) REFERENCES ai_recognition_result(id),
+  CONSTRAINT fk_work_order_manual_creator FOREIGN KEY (manual_creator_id) REFERENCES sys_user(id),
+  CONSTRAINT fk_work_order_confirm_user FOREIGN KEY (confirm_user_id) REFERENCES sys_user(id),
+  CONSTRAINT fk_work_order_handler FOREIGN KEY (handler_id) REFERENCES sys_user(id),
+  CONSTRAINT chk_work_order_source CHECK (source IN ('AI_SUGGESTED', 'AI_REVIEW', 'MANUAL')),
+  CONSTRAINT chk_work_order_risk_type CHECK (
+    risk_type IN ('CRACK', 'RUST', 'SEEPAGE', 'DEFORMATION', 'BLOCKAGE', 'NORMAL', 'OTHER')
+  ),
+  CONSTRAINT chk_work_order_risk_level CHECK (risk_level IN ('LOW', 'MEDIUM', 'HIGH')),
+  CONSTRAINT chk_work_order_confirm_status CHECK (confirm_status IN ('PENDING_CONFIRM', 'CONFIRMED', 'REJECTED')),
+  CONSTRAINT chk_work_order_status CHECK (
+    status IN ('PENDING_CONFIRM', 'PENDING_ASSIGN', 'PROCESSING', 'PENDING_ACCEPTANCE', 'REJECTED', 'CLOSED')
+  ),
+  INDEX idx_work_order_no (order_no),
+  INDEX idx_work_order_status (status),
+  INDEX idx_work_order_source (source),
+  INDEX idx_work_order_handler (handler_id),
+  INDEX idx_work_order_record (record_id),
+  INDEX idx_work_order_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='隐患整改工单表';
+
+CREATE TABLE work_order_log (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '日志ID',
+  work_order_id BIGINT NOT NULL COMMENT '工单ID',
+  operator_id BIGINT NOT NULL COMMENT '操作人ID',
+  action VARCHAR(50) NOT NULL COMMENT '操作类型',
+  from_status VARCHAR(30) DEFAULT NULL COMMENT '操作前状态',
+  to_status VARCHAR(30) DEFAULT NULL COMMENT '操作后状态',
+  comment TEXT DEFAULT NULL COMMENT '操作说明',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
+  CONSTRAINT fk_log_work_order FOREIGN KEY (work_order_id) REFERENCES risk_work_order(id),
+  CONSTRAINT fk_log_operator FOREIGN KEY (operator_id) REFERENCES sys_user(id),
+  CONSTRAINT chk_work_order_log_action CHECK (
+    action IN ('CREATE', 'CONFIRM', 'REJECT_SUGGESTION', 'ASSIGN', 'HANDLE', 'ACCEPT_PASS', 'ACCEPT_REJECT', 'CLOSE')
+  ),
+  INDEX idx_log_work_order (work_order_id),
+  INDEX idx_log_operator (operator_id),
+  INDEX idx_log_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='工单流转日志表';
+
+INSERT INTO sys_user (username, password_hash, real_name, role, phone, status)
+VALUES
+  ('admin', 'admin_hash', '系统管理员', 'ADMIN', '13800000000', 'ENABLED'),
+  ('inspector01', 'inspector_hash', '巡检员张三', 'INSPECTOR', '13800000001', 'ENABLED'),
+  ('handler01', 'handler_hash', '处置员李四', 'HANDLER', '13800000002', 'ENABLED');
+
+-- Optional sample task for development and page testing.
+INSERT INTO inspection_task (
+  task_no,
+  facility_name,
+  facility_type,
+  location,
+  description,
+  creator_id,
+  inspector_id,
+  status,
+  deadline
+)
+VALUES (
+  'TASK202607080001',
+  '一号堤坝',
+  '堤坝',
+  '东城区水利管理站一号堤段',
+  '检查堤坝表面裂缝、渗漏、沉降等情况',
+  1,
+  2,
+  'PENDING_ACCEPT',
+  '2026-07-15 18:00:00'
+);
