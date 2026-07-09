@@ -127,6 +127,16 @@
         <url-pattern>/api/facility-types/*</url-pattern>
     </servlet-mapping>
 
+    <servlet>
+        <servlet-name>RiskTypeServlet</servlet-name>
+        <servlet-class>com.waterinspection.controller.RiskTypeServlet</servlet-class>
+    </servlet>
+
+    <servlet-mapping>
+        <servlet-name>RiskTypeServlet</servlet-name>
+        <url-pattern>/api/risk-types/*</url-pattern>
+    </servlet-mapping>
+
     <welcome-file-list>
         <welcome-file>index.jsp</welcome-file>
     </welcome-file-list>

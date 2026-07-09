@@ -23,6 +23,8 @@
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/records.jsp"><span>巡检记录</span></a>
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/work-orders.jsp"><span>隐患工单</span></a>
             <a class="home-nav-item active" href="${pageContext.request.contextPath}/pages/users.jsp"><span>用户管理</span></a>
+            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/facility-types.jsp"><span>设施类型</span></a>
+            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/risk-types.jsp"><span>隐患类型</span></a>
         </nav>
         <div class="home-sidebar-note">
             <strong>基础资料</strong>
