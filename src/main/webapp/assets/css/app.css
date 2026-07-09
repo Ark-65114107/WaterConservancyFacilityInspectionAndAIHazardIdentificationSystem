@@ -1054,12 +1054,14 @@ a.link-button {
 }
 
 .task-status-badge.status-completed,
-.task-status-badge.status-closed {
+.task-status-badge.status-closed,
+.task-status-badge.status-enabled {
     color: #166534 !important;
     background: #dcfce7;
 }
 
-.task-status-badge.status-cancelled {
+.task-status-badge.status-cancelled,
+.task-status-badge.status-disabled {
     color: #6b7280 !important;
     background: #f3f4f6;
 }
@@ -1155,6 +1157,10 @@ a.link-button {
 
 .task-form-full {
     margin-top: 14px !important;
+}
+
+.task-form-grid .task-form-full {
+    grid-column: 1 / -1;
 }
 
 .task-form-message {
