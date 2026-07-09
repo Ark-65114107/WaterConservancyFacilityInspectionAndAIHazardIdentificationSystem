@@ -83,16 +83,16 @@ public class RiskWorkOrderDao extends BaseDao {
         return update(connection, sql, handleResult, handlePhotoPath, id);
     }
 
-    public int close(Connection connection, long id) {
-        String sql = "UPDATE risk_work_order SET status = 'CLOSED', closed_at = NOW() "
+    public int close(Connection connection, long id, String acceptanceResult) {
+        String sql = "UPDATE risk_work_order SET status = 'CLOSED', acceptance_result = ?, closed_at = NOW() "
                 + "WHERE id = ? AND status = 'PENDING_ACCEPTANCE'";
-        return update(connection, sql, id);
+        return update(connection, sql, acceptanceResult, id);
     }
 
-    public int rejectAcceptance(Connection connection, long id) {
-        String sql = "UPDATE risk_work_order SET status = 'PROCESSING' "
+    public int rejectAcceptance(Connection connection, long id, String acceptanceResult) {
+        String sql = "UPDATE risk_work_order SET status = 'PROCESSING', acceptance_result = ? "
                 + "WHERE id = ? AND status = 'PENDING_ACCEPTANCE'";
-        return update(connection, sql, id);
+        return update(connection, sql, acceptanceResult, id);
     }
 
     private String baseSelect() {
@@ -102,6 +102,7 @@ public class RiskWorkOrderDao extends BaseDao {
                 + "mc.real_name AS manual_creator_name, wo.confirm_status, wo.confirm_user_id, "
                 + "cu.real_name AS confirm_user_name, wo.confirm_comment, wo.handler_id, "
                 + "hu.real_name AS handler_name, wo.status, wo.handle_result, wo.handle_photo_path, "
+                + "wo.acceptance_result, "
                 + "r.photo_path AS record_photo_path, wo.created_at, wo.updated_at, wo.closed_at "
                 + "FROM risk_work_order wo "
                 + "JOIN inspection_task t ON wo.task_id = t.id "
@@ -176,6 +177,7 @@ public class RiskWorkOrderDao extends BaseDao {
         order.setStatus(resultSet.getString("status"));
         order.setHandleResult(resultSet.getString("handle_result"));
         order.setHandlePhotoPath(resultSet.getString("handle_photo_path"));
+        order.setAcceptanceResult(resultSet.getString("acceptance_result"));
         order.setRecordPhotoPath(resultSet.getString("record_photo_path"));
         order.setCreatedAt(toLocalDateTime(resultSet.getTimestamp("created_at")));
         order.setUpdatedAt(toLocalDateTime(resultSet.getTimestamp("updated_at")));

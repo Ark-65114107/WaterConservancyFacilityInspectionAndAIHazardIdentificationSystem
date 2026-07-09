@@ -6,8 +6,39 @@
     <title>隐患工单</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css">
 </head>
-<body>
-<main class="dashboard">
+<body class="home-body">
+<div class="home-shell task-admin-shell">
+    <aside class="home-sidebar" aria-label="系统导航">
+        <div class="home-brand">
+            <span class="home-brand-mark">水</span>
+            <div>
+                <strong>水利巡检平台</strong>
+                <small>Inspection Console</small>
+            </div>
+        </div>
+
+        <nav class="home-nav">
+            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/dashboard.jsp">
+                <span>控制台</span>
+            </a>
+            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/tasks.jsp">
+                <span>巡检任务</span>
+            </a>
+            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/records.jsp">
+                <span>巡检记录</span>
+            </a>
+            <a class="home-nav-item active" href="${pageContext.request.contextPath}/pages/work-orders.jsp">
+                <span>隐患工单</span>
+            </a>
+        </nav>
+
+        <div class="home-sidebar-note">
+            <strong>工单闭环</strong>
+            <span>人工确认后建单，经过分派、整改、验收后关闭。</span>
+        </div>
+    </aside>
+
+<main class="task-admin-main">
     <header class="page-header">
         <div>
             <h1>隐患工单</h1>
@@ -151,6 +182,7 @@
         </section>
     </section>
 </main>
+</div>
 <script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
@@ -231,6 +263,7 @@
                 <span>${order.riskDescription || ''}</span>
                 <span>整改建议：${order.rectificationSuggestion || '-'}</span>
                 <span>处置结果：${order.handleResult || '-'}</span>
+                <span>验收意见：${order.acceptanceResult || '-'}</span>
                 ${order.recordPhotoPath ? `<a href="${contextPath}${order.recordPhotoPath}" target="_blank">查看巡检照片</a>` : ''}
                 ${order.handlePhotoPath ? `<a href="${contextPath}${order.handlePhotoPath}" target="_blank">查看整改照片</a>` : ''}
             </article>

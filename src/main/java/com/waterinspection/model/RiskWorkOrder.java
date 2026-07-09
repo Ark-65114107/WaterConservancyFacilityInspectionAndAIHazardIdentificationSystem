@@ -28,6 +28,7 @@ public class RiskWorkOrder {
     private String status;
     private String handleResult;
     private String handlePhotoPath;
+    private String acceptanceResult;
     private String recordPhotoPath;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -216,6 +217,14 @@ public class RiskWorkOrder {
 
     public void setHandlePhotoPath(String handlePhotoPath) {
         this.handlePhotoPath = handlePhotoPath;
+    }
+
+    public String getAcceptanceResult() {
+        return acceptanceResult;
+    }
+
+    public void setAcceptanceResult(String acceptanceResult) {
+        this.acceptanceResult = acceptanceResult;
     }
 
     public String getRecordPhotoPath() {

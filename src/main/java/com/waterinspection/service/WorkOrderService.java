@@ -189,19 +189,21 @@ public class WorkOrderService {
                 throw new IllegalStateException("当前工单状态不允许验收");
             }
             if ("PASS".equalsIgnoreCase(normalizedResult)) {
-                int updated = workOrderDao.close(connection, workOrderId);
+                String acceptanceResult = TextUtils.trimToNull(comment);
+                int updated = workOrderDao.close(connection, workOrderId, acceptanceResult);
                 if (updated == 0) {
                     throw new IllegalStateException("工单验收关闭失败");
                 }
                 insertLog(connection, workOrderId, operator.getUserId(), "ACCEPT_PASS", order.getStatus(), "CLOSED",
-                        TextUtils.trimToNull(comment));
+                        acceptanceResult);
             } else if ("REJECT".equalsIgnoreCase(normalizedResult)) {
-                int updated = workOrderDao.rejectAcceptance(connection, workOrderId);
+                String acceptanceResult = requireText(comment, "comment cannot be empty when acceptance is rejected");
+                int updated = workOrderDao.rejectAcceptance(connection, workOrderId, acceptanceResult);
                 if (updated == 0) {
                     throw new IllegalStateException("工单验收驳回失败");
                 }
                 insertLog(connection, workOrderId, operator.getUserId(), "ACCEPT_REJECT", order.getStatus(), "PROCESSING",
-                        TextUtils.trimToNull(comment));
+                        acceptanceResult);
             } else {
                 throw new IllegalArgumentException("result must be PASS or REJECT");
             }

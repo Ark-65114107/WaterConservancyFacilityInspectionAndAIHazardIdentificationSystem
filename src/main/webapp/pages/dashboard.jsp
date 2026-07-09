@@ -20,7 +20,7 @@
 
         <nav class="home-nav">
             <a class="home-nav-item active" href="${pageContext.request.contextPath}/pages/dashboard.jsp">
-                <span>首页总览</span>
+                <span>控制台</span>
             </a>
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/tasks.jsp">
                 <span>巡检任务</span>
