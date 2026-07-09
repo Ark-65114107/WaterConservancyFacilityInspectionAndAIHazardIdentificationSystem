@@ -17,6 +17,7 @@ DROP TABLE IF EXISTS ai_recognition_candidate;
 DROP TABLE IF EXISTS ai_recognition_result;
 DROP TABLE IF EXISTS inspection_record;
 DROP TABLE IF EXISTS inspection_task;
+DROP TABLE IF EXISTS inspection_location;
 DROP TABLE IF EXISTS risk_type_dict;
 DROP TABLE IF EXISTS facility_type_dict;
 DROP TABLE IF EXISTS sys_user;
@@ -61,9 +62,31 @@ CREATE TABLE risk_type_dict (
   INDEX idx_risk_type_sort (sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='隐患类型字典表';
 
+CREATE TABLE inspection_location (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '巡检地点ID',
+  location_code VARCHAR(50) NOT NULL UNIQUE COMMENT '地点编码',
+  location_name VARCHAR(100) NOT NULL COMMENT '地点名称',
+  facility_type VARCHAR(50) NOT NULL COMMENT '设施类型',
+  facility_name VARCHAR(100) NOT NULL COMMENT '设施名称',
+  administrative_area VARCHAR(100) DEFAULT NULL COMMENT '行政区划',
+  address VARCHAR(255) NOT NULL COMMENT '详细地址',
+  longitude DECIMAL(10,6) DEFAULT NULL COMMENT '经度',
+  latitude DECIMAL(10,6) DEFAULT NULL COMMENT '纬度',
+  description VARCHAR(500) DEFAULT NULL COMMENT '说明',
+  enabled TINYINT NOT NULL DEFAULT 1 COMMENT '是否启用',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  CONSTRAINT fk_location_facility_type FOREIGN KEY (facility_type) REFERENCES facility_type_dict(type_code),
+  INDEX idx_location_code (location_code),
+  INDEX idx_location_facility_type (facility_type),
+  INDEX idx_location_enabled (enabled),
+  INDEX idx_location_area (administrative_area)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='巡检地点表';
+
 CREATE TABLE inspection_task (
   id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '任务ID',
   task_no VARCHAR(40) NOT NULL UNIQUE COMMENT '任务编号',
+  location_id BIGINT DEFAULT NULL COMMENT '巡检地点ID',
   facility_name VARCHAR(100) NOT NULL COMMENT '设施名称',
   facility_type VARCHAR(50) NOT NULL COMMENT '设施类型',
   location VARCHAR(255) NOT NULL COMMENT '巡检地点',
@@ -76,6 +99,7 @@ CREATE TABLE inspection_task (
   check_in_location VARCHAR(255) DEFAULT NULL COMMENT '打卡地点',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  CONSTRAINT fk_task_location FOREIGN KEY (location_id) REFERENCES inspection_location(id),
   CONSTRAINT fk_task_facility_type FOREIGN KEY (facility_type) REFERENCES facility_type_dict(type_code),
   CONSTRAINT fk_task_creator FOREIGN KEY (creator_id) REFERENCES sys_user(id),
   CONSTRAINT fk_task_inspector FOREIGN KEY (inspector_id) REFERENCES sys_user(id),
@@ -84,6 +108,7 @@ CREATE TABLE inspection_task (
   ),
   INDEX idx_task_status (status),
   INDEX idx_task_inspector (inspector_id),
+  INDEX idx_task_location (location_id),
   INDEX idx_task_facility (facility_name),
   INDEX idx_task_deadline (deadline)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='巡检任务表';
@@ -236,9 +261,27 @@ VALUES
   ('NORMAL', '正常', '未发现明显隐患', 90, 1),
   ('OTHER', '其他', '不属于固定分类的异常问题', 99, 1);
 
+INSERT INTO inspection_location (
+  location_code,
+  location_name,
+  facility_type,
+  facility_name,
+  administrative_area,
+  address,
+  longitude,
+  latitude,
+  description,
+  enabled
+)
+VALUES
+  ('LOC-DAM-001', '一号堤坝巡检点', 'DAM', '一号堤坝', '东城区', '东城区水利管理站一号堤段', 116.407526, 39.904030, '重点检查堤坝表面和渗漏情况', 1),
+  ('LOC-GATE-001', '东门闸门巡检点', 'GATE', '东门闸门', '东城区', '东城区河道东门闸门', 116.418120, 39.912300, '重点检查门槽和金属构件锈蚀', 1),
+  ('LOC-PUMP-001', '南站泵站巡检点', 'PUMP_STATION', '南站泵站', '南城区', '南城区排涝泵站', 116.391700, 39.883500, '重点检查泵站运行状态和附属设施', 1);
+
 -- Optional sample task for development and page testing.
 INSERT INTO inspection_task (
   task_no,
+  location_id,
   facility_name,
   facility_type,
   location,
@@ -250,6 +293,7 @@ INSERT INTO inspection_task (
 )
 VALUES (
   'TASK202607080001',
+  1,
   '一号堤坝',
   'DAM',
   '东城区水利管理站一号堤段',
