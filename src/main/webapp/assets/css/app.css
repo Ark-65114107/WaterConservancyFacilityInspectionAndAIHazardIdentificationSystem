@@ -80,6 +80,11 @@ button {
     cursor: pointer;
 }
 
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
 a.link-button {
     display: inline-flex;
     align-items: center;
@@ -98,6 +103,11 @@ a.link-button {
 .message {
     min-height: 20px;
     color: #b42318;
+}
+
+.field-hint {
+    color: #829ab1;
+    font-size: 12px;
 }
 
 .demo-account {
@@ -1043,7 +1053,8 @@ a.link-button {
     font-weight: 700;
 }
 
-.task-status-badge.status-completed {
+.task-status-badge.status-completed,
+.task-status-badge.status-closed {
     color: #166534 !important;
     background: #dcfce7;
 }
@@ -1060,7 +1071,10 @@ a.link-button {
 }
 
 .task-status-badge.status-in-progress,
-.task-status-badge.status-checked-in {
+.task-status-badge.status-checked-in,
+.task-status-badge.status-processing,
+.task-status-badge.status-pending-acceptance,
+.task-status-badge.status-returned-processing {
     color: #075985 !important;
     background: #e0f2fe;
 }

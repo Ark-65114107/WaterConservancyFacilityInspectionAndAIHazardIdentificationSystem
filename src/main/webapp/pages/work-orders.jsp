@@ -3,6 +3,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>隐患工单</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css">
 </head>
@@ -33,19 +34,21 @@
         </nav>
 
         <div class="home-sidebar-note">
-            <strong>工单闭环</strong>
-            <span>人工确认后建单，经过分派、整改、验收后关闭。</span>
+            <strong>记录闭环</strong>
+            <span>现场记录提交后自动触发 AI 识别，复核与手动建单统一在记录详情完成。</span>
         </div>
     </aside>
 
 <main class="task-admin-main">
-    <header class="page-header">
+    <header class="task-admin-header">
         <div>
+            <p class="home-kicker">Hazard Work Orders</p>
             <h1>隐患工单</h1>
             <p>隐患建单、分派、处置、验收与流转日志跟踪</p>
         </div>
-        <a class="link-button" href="${pageContext.request.contextPath}/pages/dashboard.jsp">返回首页</a>
     </header>
+
+    <section id="orderAlert" class="task-alert" hidden></section>
 
     <section class="task-layout">
         <form id="manualForm" class="panel">
@@ -81,7 +84,7 @@
                 <label for="rectificationSuggestion">整改建议</label>
                 <textarea id="rectificationSuggestion" name="rectificationSuggestion" rows="3"></textarea>
             </div>
-            <button type="submit">创建工单</button>
+            <button class="task-primary-btn" type="submit">创建工单</button>
             <p id="manualMessage" class="message"></p>
         </form>
 
@@ -115,8 +118,10 @@
                     <option value="HIGH">高</option>
                 </select>
             </div>
-            <button id="refreshBtn" type="button">刷新</button>
-            <div id="orderList" class="table-list"></div>
+            <button id="refreshBtn" class="task-secondary-btn" type="button">刷新</button>
+            <div id="orderList" class="table-list">
+                <article class="list-row">正在加载工单</article>
+            </div>
         </section>
     </section>
 
@@ -131,7 +136,7 @@
                 <label for="handlerId">处置人员 ID</label>
                 <input id="handlerId" name="handlerId" required>
             </div>
-            <button type="submit">分派</button>
+            <button class="task-primary-btn" type="submit">分派</button>
             <p id="assignMessage" class="message"></p>
         </form>
 
@@ -148,8 +153,9 @@
             <div class="form-row">
                 <label for="handlePhoto">整改照片</label>
                 <input id="handlePhoto" name="handlePhoto" type="file" accept="image/jpeg,image/png,image/webp">
+                <small class="field-hint">支持 JPG、PNG、WEBP，最大 10MB。</small>
             </div>
-            <button type="submit">提交处置</button>
+            <button class="task-primary-btn" type="submit">提交处置</button>
             <p id="handleMessage" class="message"></p>
         </form>
     </section>
@@ -170,15 +176,17 @@
             </div>
             <div class="form-row">
                 <label for="acceptComment">验收意见</label>
-                <textarea id="acceptComment" name="comment" rows="3"></textarea>
+                <textarea id="acceptComment" name="comment" rows="3" placeholder="验收不通过时必须填写原因"></textarea>
             </div>
-            <button type="submit">提交验收</button>
+            <button class="task-primary-btn" type="submit">提交验收</button>
             <p id="acceptMessage" class="message"></p>
         </form>
 
         <section class="panel">
             <h2>工单详情</h2>
-            <div id="orderDetail" class="table-list"></div>
+            <div id="orderDetail" class="table-list">
+                <article class="list-row">请选择工单查看详情和流转日志</article>
+            </div>
         </section>
     </section>
 </main>
@@ -186,9 +194,107 @@
 <script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
+    WaterInspection.contextPath = contextPath;
     const params = new URLSearchParams(window.location.search);
     if (params.get('recordId')) {
         document.getElementById('recordId').value = params.get('recordId');
+    }
+
+    const workOrderStatusLabels = {
+        PENDING_ASSIGN: '待分派',
+        PROCESSING: '处理中',
+        PENDING_ACCEPTANCE: '待验收',
+        CLOSED: '已关闭',
+        REJECTED: '已驳回',
+        RETURNED_PROCESSING: '退回处理中'
+    };
+
+    const riskTypeLabels = {
+        CRACK: '裂缝',
+        RUST: '锈蚀',
+        SEEPAGE: '渗漏',
+        DEFORMATION: '变形',
+        BLOCKAGE: '堵塞',
+        OTHER: '其他'
+    };
+
+    const riskLevelLabels = {
+        LOW: '低',
+        MEDIUM: '中',
+        HIGH: '高'
+    };
+
+    const sourceLabels = {
+        AI_REVIEW: 'AI 复核',
+        MANUAL: '人工识别'
+    };
+
+    function byId(id) {
+        return document.getElementById(id);
+    }
+
+    function labelOf(map, value) {
+        return map[value] || value || '-';
+    }
+
+    function setAlert(message, type) {
+        const alert = byId('orderAlert');
+        alert.hidden = false;
+        alert.className = 'task-alert ' + (type || 'info');
+        alert.textContent = message;
+    }
+
+    function clearAlert() {
+        byId('orderAlert').hidden = true;
+    }
+
+    function statusClass(value) {
+        return 'status-' + String(value || 'unknown').toLowerCase().replace(/_/g, '-');
+    }
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function badgeHtml(value) {
+        return '<span class="task-status-badge ' + statusClass(value) + '">' + escapeHtml(labelOf(workOrderStatusLabels, value)) + '</span>';
+    }
+
+    function validateImage(file, messageElement) {
+        const error = WaterInspection.validateImageFile(file, 10);
+        if (error) {
+            messageElement.textContent = error;
+            return false;
+        }
+        return true;
+    }
+
+    async function withSubmitLock(form, messageElement, action) {
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton && submitButton.disabled) {
+            return;
+        }
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.dataset.originalText = submitButton.textContent;
+            submitButton.textContent = '提交中...';
+        }
+        try {
+            await action();
+        } catch (error) {
+            messageElement.textContent = '提交失败：网络或服务异常';
+            setAlert('提交失败：网络或服务异常。', 'error');
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = submitButton.dataset.originalText || '提交';
+            }
+        }
     }
 
     async function postForm(url, form, multipart) {
@@ -206,11 +312,12 @@
     function renderOrder(order) {
         return `
             <article class="list-row">
-                <strong>${order.orderNo} / ID ${order.id}</strong>
-                <span>${order.facilityName || ''} / ${order.riskType} / ${order.riskLevel}</span>
-                <span>来源：${order.source}，状态：${order.status}</span>
-                <span>处置人：${order.handlerName || '-'}</span>
-                <button type="button" onclick="loadDetail(${order.id})">详情</button>
+                <strong>${escapeHtml(order.orderNo || '未编号')} / ID ${escapeHtml(order.id || '-')}</strong>
+                <span>${escapeHtml(order.facilityName || '-')} / ${escapeHtml(labelOf(riskTypeLabels, order.riskType))} / ${escapeHtml(labelOf(riskLevelLabels, order.riskLevel))}</span>
+                <span>来源：${escapeHtml(labelOf(sourceLabels, order.source))}</span>
+                ${badgeHtml(order.status)}
+                <span>处置人：${escapeHtml(order.handlerName || '-')}</span>
+                <button class="task-link-btn" type="button" onclick="loadDetail(${Number(order.id) || 0})">详情</button>
             </article>
         `;
     }
@@ -230,92 +337,147 @@
         if (riskLevel) {
             params.set('riskLevel', riskLevel);
         }
-        const response = await fetch(contextPath + '/api/work-orders?' + params.toString());
-        const result = await WaterInspection.parseJsonResponse(response);
-        const orderList = document.getElementById('orderList');
-        if (result.code !== 200) {
-            orderList.textContent = result.message || '加载失败';
+        clearAlert();
+        const orderList = byId('orderList');
+        orderList.innerHTML = '<article class="list-row">正在加载工单</article>';
+        let result;
+        try {
+            const response = await fetch(contextPath + '/api/work-orders?' + params.toString());
+            result = await WaterInspection.parseJsonResponse(response);
+        } catch (error) {
+            orderList.innerHTML = '<article class="list-row">工单加载失败：网络或服务异常</article>';
+            setAlert('工单加载失败：网络或服务异常。', 'error');
             return;
         }
-        orderList.innerHTML = result.data.records.map(renderOrder).join('') || '<article class="list-row">暂无工单</article>';
+        if (result.code !== 200 || !result.data) {
+            orderList.innerHTML = '<article class="list-row">工单加载失败：' + escapeHtml(result.message || '请检查登录状态或当前用户权限') + '</article>';
+            setAlert(result.message || '工单加载失败，请检查登录状态或当前用户权限。', 'error');
+            return;
+        }
+        const records = result.data && Array.isArray(result.data.records) ? result.data.records : [];
+        orderList.innerHTML = records.map(renderOrder).join('') || '<article class="list-row">暂无工单</article>';
     }
 
     async function loadDetail(workOrderId) {
-        const response = await fetch(contextPath + '/api/work-orders/detail?workOrderId=' + workOrderId);
-        const result = await WaterInspection.parseJsonResponse(response);
-        const detail = document.getElementById('orderDetail');
-        if (result.code !== 200) {
-            detail.textContent = result.message || '加载失败';
+        const detail = byId('orderDetail');
+        detail.innerHTML = '<article class="list-row">正在加载工单详情</article>';
+        let result;
+        try {
+            const response = await fetch(contextPath + '/api/work-orders/detail?workOrderId=' + encodeURIComponent(workOrderId));
+            result = await WaterInspection.parseJsonResponse(response);
+        } catch (error) {
+            detail.innerHTML = '<article class="list-row">详情加载失败：网络或服务异常</article>';
+            setAlert('详情加载失败：网络或服务异常。', 'error');
+            return;
+        }
+        if (result.code !== 200 || !result.data) {
+            detail.innerHTML = '<article class="list-row">详情加载失败：' + escapeHtml(result.message || '请确认当前用户是否有权限查看该工单') + '</article>';
+            setAlert(result.message || '详情加载失败，请确认当前用户是否有权限查看该工单。', 'error');
             return;
         }
         const order = result.data;
+        byId('assignWorkOrderId').value = order.id || '';
+        byId('handleWorkOrderId').value = order.id || '';
+        byId('acceptWorkOrderId').value = order.id || '';
         const logs = (order.logs || []).map(log => `
             <article class="list-row">
-                <strong>${log.action}</strong>
-                <span>${log.fromStatus || '-'} -> ${log.toStatus || '-'}</span>
-                <span>${log.operatorName || ''} / ${log.createdAt || ''}</span>
-                <span>${log.comment || ''}</span>
+                <strong>${escapeHtml(log.action || '状态流转')}</strong>
+                <span>${escapeHtml(labelOf(workOrderStatusLabels, log.fromStatus))} -> ${escapeHtml(labelOf(workOrderStatusLabels, log.toStatus))}</span>
+                <span>${escapeHtml(log.operatorName || '系统')} / ${escapeHtml(log.createdAt || '')}</span>
+                <span>${escapeHtml(log.comment || '')}</span>
             </article>
         `).join('');
         detail.innerHTML = `
             <article class="list-row">
-                <strong>${order.orderNo}</strong>
-                <span>${order.riskDescription || ''}</span>
-                <span>整改建议：${order.rectificationSuggestion || '-'}</span>
-                <span>处置结果：${order.handleResult || '-'}</span>
-                <span>验收意见：${order.acceptanceResult || '-'}</span>
-                ${order.recordPhotoPath ? `<a href="${contextPath}${order.recordPhotoPath}" target="_blank">查看巡检照片</a>` : ''}
-                ${order.handlePhotoPath ? `<a href="${contextPath}${order.handlePhotoPath}" target="_blank">查看整改照片</a>` : ''}
+                <strong>${escapeHtml(order.orderNo || '未编号')}</strong>
+                ${badgeHtml(order.status)}
+                <span>${escapeHtml(order.riskDescription || '暂无隐患描述')}</span>
+                <span>整改建议：${escapeHtml(order.rectificationSuggestion || '-')}</span>
+                <span>处置结果：${escapeHtml(order.handleResult || '-')}</span>
+                <span>验收意见：${escapeHtml(order.acceptanceResult || '-')}</span>
+                ${order.recordPhotoPath ? `<a href="${contextPath}${escapeHtml(order.recordPhotoPath)}" target="_blank" rel="noopener">查看巡检照片</a>` : ''}
+                ${order.handlePhotoPath ? `<a href="${contextPath}${escapeHtml(order.handlePhotoPath)}" target="_blank" rel="noopener">查看整改照片</a>` : ''}
             </article>
             <h3>流转日志</h3>
             ${logs || '<article class="list-row">暂无日志</article>'}
         `;
     }
 
-    document.getElementById('manualForm').addEventListener('submit', async function (event) {
+    byId('manualForm').addEventListener('submit', async function (event) {
         event.preventDefault();
-        const result = await postForm('/api/work-orders/manual-create', event.target, false);
-        document.getElementById('manualMessage').textContent = result.message;
-        if (result.code === 200) {
-            event.target.reset();
-            await loadOrders();
-        }
+        const form = event.target;
+        const message = byId('manualMessage');
+        message.textContent = '';
+        await withSubmitLock(form, message, async function () {
+            const result = await postForm('/api/work-orders/manual-create', form, false);
+            message.textContent = result.message || (result.code === 200 ? '工单创建成功' : '工单创建失败');
+            if (result.code === 200) {
+                form.reset();
+                setAlert(message.textContent, 'success');
+                await loadOrders();
+            }
+        });
     });
 
-    document.getElementById('assignForm').addEventListener('submit', async function (event) {
+    byId('assignForm').addEventListener('submit', async function (event) {
         event.preventDefault();
-        const result = await postForm('/api/work-orders/assign', event.target, false);
-        document.getElementById('assignMessage').textContent = result.message;
-        if (result.code === 200) {
-            await loadOrders();
-            await loadDetail(result.data.id);
-        }
+        const form = event.target;
+        const message = byId('assignMessage');
+        message.textContent = '';
+        await withSubmitLock(form, message, async function () {
+            const result = await postForm('/api/work-orders/assign', form, false);
+            message.textContent = result.message || (result.code === 200 ? '工单分派成功' : '工单分派失败');
+            if (result.code === 200) {
+                setAlert(message.textContent, 'success');
+                await loadOrders();
+                await loadDetail(result.data.id);
+            }
+        });
     });
 
-    document.getElementById('handleForm').addEventListener('submit', async function (event) {
+    byId('handleForm').addEventListener('submit', async function (event) {
         event.preventDefault();
-        const result = await postForm('/api/work-orders/handle', event.target, true);
-        document.getElementById('handleMessage').textContent = result.message;
-        if (result.code === 200) {
-            await loadOrders();
-            await loadDetail(result.data.id);
+        const form = event.target;
+        const message = byId('handleMessage');
+        message.textContent = '';
+        if (!validateImage(byId('handlePhoto').files[0], message)) {
+            return;
         }
+        await withSubmitLock(form, message, async function () {
+            const result = await postForm('/api/work-orders/handle', form, true);
+            message.textContent = result.message || (result.code === 200 ? '处置结果已提交' : '处置提交失败');
+            if (result.code === 200) {
+                setAlert(message.textContent, 'success');
+                await loadOrders();
+                await loadDetail(result.data.id);
+            }
+        });
     });
 
-    document.getElementById('acceptanceForm').addEventListener('submit', async function (event) {
+    byId('acceptanceForm').addEventListener('submit', async function (event) {
         event.preventDefault();
-        const result = await postForm('/api/work-orders/acceptance', event.target, false);
-        document.getElementById('acceptMessage').textContent = result.message;
-        if (result.code === 200) {
-            await loadOrders();
-            await loadDetail(result.data.id);
+        const form = event.target;
+        const message = byId('acceptMessage');
+        message.textContent = '';
+        if (byId('acceptResult').value === 'REJECT' && !byId('acceptComment').value.trim()) {
+            message.textContent = '验收不通过时必须填写原因';
+            return;
         }
+        await withSubmitLock(form, message, async function () {
+            const result = await postForm('/api/work-orders/acceptance', form, false);
+            message.textContent = result.message || (result.code === 200 ? '验收结果已提交' : '验收提交失败');
+            if (result.code === 200) {
+                setAlert(message.textContent, 'success');
+                await loadOrders();
+                await loadDetail(result.data.id);
+            }
+        });
     });
 
-    document.getElementById('refreshBtn').addEventListener('click', loadOrders);
-    document.getElementById('statusFilter').addEventListener('change', loadOrders);
-    document.getElementById('sourceFilter').addEventListener('change', loadOrders);
-    document.getElementById('riskLevelFilter').addEventListener('change', loadOrders);
+    byId('refreshBtn').addEventListener('click', loadOrders);
+    byId('statusFilter').addEventListener('change', loadOrders);
+    byId('sourceFilter').addEventListener('change', loadOrders);
+    byId('riskLevelFilter').addEventListener('change', loadOrders);
     loadOrders();
 </script>
 </body>

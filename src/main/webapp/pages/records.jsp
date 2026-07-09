@@ -349,6 +349,8 @@
     function requestJson(url, options) {
         return fetch(contextPath + url, options).then(function (response) {
             return WaterInspection.parseJsonResponse(response);
+        }).catch(function () {
+            return {code: 500, message: '网络或服务异常，请稍后重试', data: null};
         });
     }
 
@@ -357,6 +359,36 @@
             method: 'POST',
             headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
             body: new URLSearchParams(data)
+        });
+    }
+
+    function validateImage(file, messageElement) {
+        if (!file) {
+            messageElement.textContent = '请上传现场照片';
+            return false;
+        }
+        const error = WaterInspection.validateImageFile(file, 10);
+        if (error) {
+            messageElement.textContent = error;
+            return false;
+        }
+        return true;
+    }
+
+    function submitWithLock(form, action) {
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton && submitButton.disabled) {
+            return Promise.resolve();
+        }
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+        return action().catch(function () {
+            setAlert('提交失败：网络或服务异常', 'error');
+        }).finally(function () {
+            if (submitButton) {
+                submitButton.disabled = false;
+            }
         });
     }
 
@@ -700,25 +732,28 @@
 
     byId('recordForm').addEventListener('submit', function (event) {
         event.preventDefault();
-        byId('recordMessage').textContent = '';
+        const form = event.target;
+        const message = byId('recordMessage');
+        message.textContent = '';
         const photo = byId('photo').files[0];
-        if (photo && photo.size > 10 * 1024 * 1024) {
-            byId('recordMessage').textContent = '现场照片不能超过 10MB';
+        if (!validateImage(photo, message)) {
             return;
         }
-        requestJson('/api/records', {
+        submitWithLock(form, function () {
+            return requestJson('/api/records', {
             method: 'POST',
-            body: new FormData(event.target)
+            body: new FormData(form)
         }).then(function (result) {
-            byId('recordMessage').textContent = result.message || '';
+            message.textContent = result.message || (result.code === 200 ? '巡检记录提交成功' : '巡检记录提交失败');
             if (result.code === 200) {
-                event.target.reset();
+                form.reset();
                 setAlert('巡检记录已提交，AI 识别已由后端自动触发。', 'success');
                 loadRecords();
                 if (result.data && result.data.id) {
                     loadRecordDetail(result.data.id);
                 }
             }
+            });
         });
     });
 
@@ -732,23 +767,29 @@
         }
         const data = new FormData(event.target);
         data.set('createWorkOrder', byId('createWorkOrder').checked ? 'true' : 'false');
-        postUrlEncoded('/api/ai-risk/review', data).then(function (result) {
+        submitWithLock(event.target, function () {
+            return postUrlEncoded('/api/ai-risk/review', data).then(function (result) {
             byId('reviewMessage').textContent = result.message || (result.code === 200 ? '复核已提交' : '复核提交失败');
             if (result.code === 200 && currentRecordId) {
+                setAlert(result.message || 'AI 复核已提交', 'success');
                 loadRecordDetail(currentRecordId);
             }
+            });
         });
     });
 
     byId('manualOrderForm').addEventListener('submit', function (event) {
         event.preventDefault();
         byId('manualOrderMessage').textContent = '';
-        postUrlEncoded('/api/work-orders/manual-create', new FormData(event.target)).then(function (result) {
+        submitWithLock(event.target, function () {
+            return postUrlEncoded('/api/work-orders/manual-create', new FormData(event.target)).then(function (result) {
             byId('manualOrderMessage').textContent = result.message || (result.code === 200 ? '工单已创建' : '工单创建失败');
             if (result.code === 200) {
                 byId('manualOrderForm').reset();
                 byId('manualRecordId').value = currentRecordId;
+                setAlert(result.message || '手动工单已创建', 'success');
             }
+            });
         });
     });
 

@@ -34,8 +34,8 @@
         </nav>
 
         <div class="home-sidebar-note">
-            <strong>任务闭环</strong>
-            <span>创建任务后进入派发、领取、打卡、记录上报和隐患识别流程</span>
+            <strong>记录闭环</strong>
+            <span>现场记录提交后自动触发 AI 识别，复核与手动建单统一在记录详情完成。</span>
         </div>
     </aside>
 
@@ -308,6 +308,8 @@
     function requestJson(url, options) {
         return fetch(contextPath + url, options).then(function (response) {
             return WaterInspection.parseJsonResponse(response);
+        }).catch(function () {
+            return {code: 500, message: '网络或服务异常，请稍后重试', data: null};
         });
     }
 
@@ -316,6 +318,23 @@
             method: 'POST',
             headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
             body: new URLSearchParams(data)
+        });
+    }
+
+    function submitWithLock(form, messageElement, action) {
+        const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton && submitButton.disabled) {
+            return Promise.resolve();
+        }
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+        return action().catch(function () {
+            messageElement.textContent = '提交失败：网络或服务异常';
+        }).finally(function () {
+            if (submitButton) {
+                submitButton.disabled = false;
+            }
         });
     }
 
@@ -581,40 +600,52 @@
 
     byId('taskForm').addEventListener('submit', function (event) {
         event.preventDefault();
-        byId('taskMessage').textContent = '';
-        postUrlEncoded('/api/tasks', new FormData(event.target)).then(function (result) {
-            byId('taskMessage').textContent = result.message || '';
+        const form = event.target;
+        const message = byId('taskMessage');
+        message.textContent = '';
+        submitWithLock(form, message, function () {
+            return postUrlEncoded('/api/tasks', new FormData(form)).then(function (result) {
+            message.textContent = result.message || (result.code === 200 ? '任务创建成功' : '任务创建失败');
             if (result.code === 200) {
                 closeTaskModal();
                 setAlert(result.message || '任务创建成功', 'success');
                 loadTasks();
             }
+            });
         });
     });
 
     byId('assignForm').addEventListener('submit', function (event) {
         event.preventDefault();
-        byId('assignMessage').textContent = '';
-        postUrlEncoded('/api/tasks/assign', new FormData(event.target)).then(function (result) {
-            byId('assignMessage').textContent = result.message || '';
+        const form = event.target;
+        const message = byId('assignMessage');
+        message.textContent = '';
+        submitWithLock(form, message, function () {
+            return postUrlEncoded('/api/tasks/assign', new FormData(form)).then(function (result) {
+            message.textContent = result.message || (result.code === 200 ? '任务派发成功' : '任务派发失败');
             if (result.code === 200) {
                 closeAssignModal();
                 setAlert(result.message || '任务派发成功', 'success');
                 loadTasks();
             }
+            });
         });
     });
 
     byId('checkInForm').addEventListener('submit', function (event) {
         event.preventDefault();
-        byId('checkInMessage').textContent = '';
-        postUrlEncoded('/api/tasks/check-in', new FormData(event.target)).then(function (result) {
-            byId('checkInMessage').textContent = result.message || '';
+        const form = event.target;
+        const message = byId('checkInMessage');
+        message.textContent = '';
+        submitWithLock(form, message, function () {
+            return postUrlEncoded('/api/tasks/check-in', new FormData(form)).then(function (result) {
+            message.textContent = result.message || (result.code === 200 ? '巡检打卡成功' : '巡检打卡失败');
             if (result.code === 200) {
                 closeCheckInModal();
                 setAlert(result.message || '巡检打卡成功', 'success');
                 loadTasks();
             }
+            });
         });
     });
 

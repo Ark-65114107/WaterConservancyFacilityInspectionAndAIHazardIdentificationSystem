@@ -12,5 +12,33 @@ window.WaterInspection = {
                 raw: text
             };
         }
+    },
+    validateImageFile(file, maxSizeMb) {
+        if (!file) {
+            return "";
+        }
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+        if (allowedTypes.indexOf(file.type) === -1) {
+            return "仅支持 JPG、PNG、WEBP 格式图片";
+        }
+        const maxBytes = (maxSizeMb || 10) * 1024 * 1024;
+        if (file.size > maxBytes) {
+            return "图片大小不能超过 " + (maxSizeMb || 10) + "MB";
+        }
+        return "";
+    },
+    async withSubmitLock(button, task) {
+        if (!button || button.disabled) {
+            return;
+        }
+        const originalText = button.textContent;
+        button.disabled = true;
+        button.textContent = "提交中...";
+        try {
+            await task();
+        } finally {
+            button.disabled = false;
+            button.textContent = originalText;
+        }
     }
 };

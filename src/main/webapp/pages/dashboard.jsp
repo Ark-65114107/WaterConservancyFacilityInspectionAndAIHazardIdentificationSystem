@@ -34,8 +34,8 @@
         </nav>
 
         <div class="home-sidebar-note">
-            <strong>闭环流程</strong>
-            <span>任务派发、现场上报、记录详情复核、工单整改、验收归档</span>
+            <strong>记录闭环</strong>
+            <span>现场记录提交后自动触发 AI 识别，复核与手动建单统一在记录详情完成。</span>
         </div>
     </aside>
 
@@ -240,8 +240,12 @@
     }
 
     async function requestJson(url) {
-        const response = await fetch(contextPath + url);
-        return WaterInspection.parseJsonResponse(response);
+        try {
+            const response = await fetch(contextPath + url);
+            return WaterInspection.parseJsonResponse(response);
+        } catch (error) {
+            return {code: 500, message: '网络或服务异常，请稍后重试', data: null};
+        }
     }
 
     async function loadCurrentUser() {
