@@ -125,6 +125,10 @@ public class RiskWorkOrderDao extends BaseDao {
             sql.append(" AND wo.risk_level = ?");
             params.add(query.getRiskLevel());
         }
+        if (!TextUtils.isBlank(query.getSource())) {
+            sql.append(" AND wo.source = ?");
+            params.add(query.getSource());
+        }
         if (!TextUtils.isBlank(query.getStatus())) {
             sql.append(" AND wo.status = ?");
             params.add(query.getStatus());

@@ -31,9 +31,6 @@
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/work-orders.jsp">
                 <span>隐患工单</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/ai-risk.jsp">
-                <span>AI 调试入口</span>
-            </a>
         </nav>
 
         <div class="home-sidebar-note">

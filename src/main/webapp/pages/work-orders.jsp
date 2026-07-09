@@ -67,6 +67,23 @@
                     <option value="CLOSED">已关闭</option>
                 </select>
             </div>
+            <div class="form-row">
+                <label for="sourceFilter">来源筛选</label>
+                <select id="sourceFilter">
+                    <option value="">全部</option>
+                    <option value="AI_REVIEW">AI 复核</option>
+                    <option value="MANUAL">人工识别</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label for="riskLevelFilter">隐患等级筛选</label>
+                <select id="riskLevelFilter">
+                    <option value="">全部</option>
+                    <option value="LOW">低</option>
+                    <option value="MEDIUM">中</option>
+                    <option value="HIGH">高</option>
+                </select>
+            </div>
             <button id="refreshBtn" type="button">刷新</button>
             <div id="orderList" class="table-list"></div>
         </section>
@@ -167,9 +184,21 @@
     }
 
     async function loadOrders() {
+        const params = new URLSearchParams();
+        params.set('pageSize', '20');
         const status = document.getElementById('statusFilter').value;
-        const url = contextPath + '/api/work-orders?pageSize=20' + (status ? '&status=' + encodeURIComponent(status) : '');
-        const response = await fetch(url);
+        const source = document.getElementById('sourceFilter').value;
+        const riskLevel = document.getElementById('riskLevelFilter').value;
+        if (status) {
+            params.set('status', status);
+        }
+        if (source) {
+            params.set('source', source);
+        }
+        if (riskLevel) {
+            params.set('riskLevel', riskLevel);
+        }
+        const response = await fetch(contextPath + '/api/work-orders?' + params.toString());
         const result = await WaterInspection.parseJsonResponse(response);
         const orderList = document.getElementById('orderList');
         if (result.code !== 200) {
@@ -252,6 +281,8 @@
 
     document.getElementById('refreshBtn').addEventListener('click', loadOrders);
     document.getElementById('statusFilter').addEventListener('change', loadOrders);
+    document.getElementById('sourceFilter').addEventListener('change', loadOrders);
+    document.getElementById('riskLevelFilter').addEventListener('change', loadOrders);
     loadOrders();
 </script>
 </body>

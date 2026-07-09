@@ -28,8 +28,9 @@ public class WorkOrderService {
             "CRACK", "RUST", "SEEPAGE", "DEFORMATION", "BLOCKAGE", "NORMAL", "OTHER"
     );
     private static final Set<String> RISK_LEVELS = Set.of("LOW", "MEDIUM", "HIGH");
+    private static final Set<String> SOURCES = Set.of("AI_REVIEW", "MANUAL");
     private static final Set<String> STATUSES = Set.of(
-            "PENDING_CONFIRM", "PENDING_ASSIGN", "PROCESSING", "PENDING_ACCEPTANCE", "REJECTED", "CLOSED"
+            "PENDING_ASSIGN", "PROCESSING", "PENDING_ACCEPTANCE", "REJECTED", "CLOSED"
     );
     private static final DateTimeFormatter ORDER_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
     private static final AtomicInteger ORDER_SEQUENCE = new AtomicInteger(0);
@@ -240,6 +241,9 @@ public class WorkOrderService {
         }
         if (!TextUtils.isBlank(query.getRiskLevel())) {
             query.setRiskLevel(normalizeRiskLevel(query.getRiskLevel()));
+        }
+        if (!TextUtils.isBlank(query.getSource()) && !SOURCES.contains(query.getSource())) {
+            throw new IllegalArgumentException("source is invalid");
         }
     }
 

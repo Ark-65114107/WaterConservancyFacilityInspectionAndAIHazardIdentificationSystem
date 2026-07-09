@@ -176,11 +176,11 @@ CREATE TABLE risk_work_order (
   CONSTRAINT fk_work_order_manual_creator FOREIGN KEY (manual_creator_id) REFERENCES sys_user(id),
   CONSTRAINT fk_work_order_confirm_user FOREIGN KEY (confirm_user_id) REFERENCES sys_user(id),
   CONSTRAINT fk_work_order_handler FOREIGN KEY (handler_id) REFERENCES sys_user(id),
-  CONSTRAINT chk_work_order_source CHECK (source IN ('AI_SUGGESTED', 'AI_REVIEW', 'MANUAL')),
+  CONSTRAINT chk_work_order_source CHECK (source IN ('AI_REVIEW', 'MANUAL')),
   CONSTRAINT chk_work_order_risk_level CHECK (risk_level IN ('LOW', 'MEDIUM', 'HIGH')),
   CONSTRAINT chk_work_order_confirm_status CHECK (confirm_status IN ('PENDING_CONFIRM', 'CONFIRMED', 'REJECTED')),
   CONSTRAINT chk_work_order_status CHECK (
-    status IN ('PENDING_CONFIRM', 'PENDING_ASSIGN', 'PROCESSING', 'PENDING_ACCEPTANCE', 'REJECTED', 'CLOSED')
+    status IN ('PENDING_ASSIGN', 'PROCESSING', 'PENDING_ACCEPTANCE', 'REJECTED', 'CLOSED')
   ),
   INDEX idx_work_order_no (order_no),
   INDEX idx_work_order_status (status),

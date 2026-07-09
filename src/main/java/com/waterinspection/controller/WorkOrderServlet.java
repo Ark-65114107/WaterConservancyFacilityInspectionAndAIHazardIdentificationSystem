@@ -50,6 +50,10 @@ public class WorkOrderServlet extends BaseServlet {
                 manualCreate(request, response, user);
                 return;
             }
+            if ("/create-from-ai".equals(path)) {
+                createFromAi(request, response, user);
+                return;
+            }
             if ("/assign".equals(path)) {
                 assign(request, response, user);
                 return;
@@ -73,6 +77,7 @@ public class WorkOrderServlet extends BaseServlet {
         query.setOrderNo(ParamUtils.getString(request, "orderNo"));
         query.setRiskType(ParamUtils.getString(request, "riskType"));
         query.setRiskLevel(ParamUtils.getString(request, "riskLevel"));
+        query.setSource(ParamUtils.getString(request, "source"));
         query.setStatus(ParamUtils.getString(request, "status"));
         query.setHandlerId(ParamUtils.getLong(request, "handlerId"));
         query.setStartTime(ParamUtils.getString(request, "startTime"));
@@ -83,7 +88,10 @@ public class WorkOrderServlet extends BaseServlet {
     }
 
     private void detail(HttpServletRequest request, HttpServletResponse response, UserSession user) throws IOException {
-        long workOrderId = ParamUtils.requireLong(request, "workOrderId");
+        Long workOrderId = ParamUtils.getLong(request, "workOrderId");
+        if (workOrderId == null) {
+            workOrderId = ParamUtils.requireLong(request, "id");
+        }
         writeJson(response, ApiResponse.success(workOrderService.detail(user, workOrderId)));
     }
 
@@ -97,6 +105,19 @@ public class WorkOrderServlet extends BaseServlet {
                 ParamUtils.getString(request, "rectificationSuggestion")
         );
         writeJson(response, ApiResponse.success("手动隐患工单创建成功", order));
+    }
+
+    private void createFromAi(HttpServletRequest request, HttpServletResponse response, UserSession user) throws IOException {
+        RiskWorkOrder order = workOrderService.createFromAiReview(
+                user,
+                ParamUtils.requireLong(request, "aiResultId"),
+                ParamUtils.getString(request, "riskType"),
+                ParamUtils.requireString(request, "riskLevel"),
+                ParamUtils.getString(request, "riskDescription"),
+                ParamUtils.getString(request, "rectificationSuggestion"),
+                ParamUtils.getString(request, "confirmComment")
+        );
+        writeJson(response, ApiResponse.success("AI 复核隐患工单创建成功", order));
     }
 
     private void assign(HttpServletRequest request, HttpServletResponse response, UserSession user) throws IOException {

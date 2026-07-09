@@ -4,6 +4,7 @@ public class WorkOrderQuery {
     private String orderNo;
     private String riskType;
     private String riskLevel;
+    private String source;
     private String status;
     private Long handlerId;
     private String startTime;
@@ -33,6 +34,14 @@ public class WorkOrderQuery {
 
     public void setRiskLevel(String riskLevel) {
         this.riskLevel = riskLevel;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public void setSource(String source) {
+        this.source = source;
     }
 
     public String getStatus() {
