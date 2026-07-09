@@ -37,6 +37,9 @@
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/facility-types.jsp">
                 <span>设施类型</span>
             </a>
+            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/locations.jsp">
+                <span>巡检地点</span>
+            </a>
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/risk-types.jsp">
                 <span>隐患类型</span>
             </a>

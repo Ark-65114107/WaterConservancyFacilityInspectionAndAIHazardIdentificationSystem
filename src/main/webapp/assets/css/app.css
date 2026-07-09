@@ -999,6 +999,18 @@ a.link-button {
     background: #ffffff;
 }
 
+.location-filter-bar {
+    grid-template-columns: minmax(240px, 1.3fr) minmax(180px, 0.9fr) 150px auto auto;
+}
+
+.location-data-table {
+    min-width: 1180px;
+}
+
+.location-row-actions {
+    min-width: 180px;
+}
+
 .task-data-table th,
 .task-data-table td {
     padding: 13px 14px;
