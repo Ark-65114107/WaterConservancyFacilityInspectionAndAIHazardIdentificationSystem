@@ -310,16 +310,15 @@
     }
 
     function renderOrder(order) {
-        return `
-            <article class="list-row">
-                <strong>${escapeHtml(order.orderNo || '未编号')} / ID ${escapeHtml(order.id || '-')}</strong>
-                <span>${escapeHtml(order.facilityName || '-')} / ${escapeHtml(labelOf(riskTypeLabels, order.riskType))} / ${escapeHtml(labelOf(riskLevelLabels, order.riskLevel))}</span>
-                <span>来源：${escapeHtml(labelOf(sourceLabels, order.source))}</span>
-                ${badgeHtml(order.status)}
-                <span>处置人：${escapeHtml(order.handlerName || '-')}</span>
-                <button class="task-link-btn" type="button" onclick="loadDetail(${Number(order.id) || 0})">详情</button>
-            </article>
-        `;
+        return ''
+            + '<article class="list-row">'
+            + '<strong>' + escapeHtml(order.orderNo || '未编号') + ' / ID ' + escapeHtml(order.id || '-') + '</strong>'
+            + '<span>' + escapeHtml(order.facilityName || '-') + ' / ' + escapeHtml(labelOf(riskTypeLabels, order.riskType)) + ' / ' + escapeHtml(labelOf(riskLevelLabels, order.riskLevel)) + '</span>'
+            + '<span>来源：' + escapeHtml(labelOf(sourceLabels, order.source)) + '</span>'
+            + badgeHtml(order.status)
+            + '<span>处置人：' + escapeHtml(order.handlerName || '-') + '</span>'
+            + '<button class="task-link-btn" type="button" onclick="loadDetail(' + (Number(order.id) || 0) + ')">详情</button>'
+            + '</article>';
     }
 
     async function loadOrders() {
@@ -379,28 +378,34 @@
         byId('assignWorkOrderId').value = order.id || '';
         byId('handleWorkOrderId').value = order.id || '';
         byId('acceptWorkOrderId').value = order.id || '';
-        const logs = (order.logs || []).map(log => `
-            <article class="list-row">
-                <strong>${escapeHtml(log.action || '状态流转')}</strong>
-                <span>${escapeHtml(labelOf(workOrderStatusLabels, log.fromStatus))} -> ${escapeHtml(labelOf(workOrderStatusLabels, log.toStatus))}</span>
-                <span>${escapeHtml(log.operatorName || '系统')} / ${escapeHtml(log.createdAt || '')}</span>
-                <span>${escapeHtml(log.comment || '')}</span>
-            </article>
-        `).join('');
-        detail.innerHTML = `
-            <article class="list-row">
-                <strong>${escapeHtml(order.orderNo || '未编号')}</strong>
-                ${badgeHtml(order.status)}
-                <span>${escapeHtml(order.riskDescription || '暂无隐患描述')}</span>
-                <span>整改建议：${escapeHtml(order.rectificationSuggestion || '-')}</span>
-                <span>处置结果：${escapeHtml(order.handleResult || '-')}</span>
-                <span>验收意见：${escapeHtml(order.acceptanceResult || '-')}</span>
-                ${order.recordPhotoPath ? `<a href="${contextPath}${escapeHtml(order.recordPhotoPath)}" target="_blank" rel="noopener">查看巡检照片</a>` : ''}
-                ${order.handlePhotoPath ? `<a href="${contextPath}${escapeHtml(order.handlePhotoPath)}" target="_blank" rel="noopener">查看整改照片</a>` : ''}
-            </article>
-            <h3>流转日志</h3>
-            ${logs || '<article class="list-row">暂无日志</article>'}
-        `;
+        const logs = (order.logs || []).map(function (log) {
+            return ''
+                + '<article class="list-row">'
+                + '<strong>' + escapeHtml(log.action || '状态流转') + '</strong>'
+                + '<span>' + escapeHtml(labelOf(workOrderStatusLabels, log.fromStatus)) + ' -> ' + escapeHtml(labelOf(workOrderStatusLabels, log.toStatus)) + '</span>'
+                + '<span>' + escapeHtml(log.operatorName || '系统') + ' / ' + escapeHtml(log.createdAt || '') + '</span>'
+                + '<span>' + escapeHtml(log.comment || '') + '</span>'
+                + '</article>';
+        }).join('');
+        const recordPhotoLink = order.recordPhotoPath
+            ? '<a href="' + contextPath + escapeHtml(order.recordPhotoPath) + '" target="_blank" rel="noopener">查看巡检照片</a>'
+            : '';
+        const handlePhotoLink = order.handlePhotoPath
+            ? '<a href="' + contextPath + escapeHtml(order.handlePhotoPath) + '" target="_blank" rel="noopener">查看整改照片</a>'
+            : '';
+        detail.innerHTML = ''
+            + '<article class="list-row">'
+            + '<strong>' + escapeHtml(order.orderNo || '未编号') + '</strong>'
+            + badgeHtml(order.status)
+            + '<span>' + escapeHtml(order.riskDescription || '暂无隐患描述') + '</span>'
+            + '<span>整改建议：' + escapeHtml(order.rectificationSuggestion || '-') + '</span>'
+            + '<span>处置结果：' + escapeHtml(order.handleResult || '-') + '</span>'
+            + '<span>验收意见：' + escapeHtml(order.acceptanceResult || '-') + '</span>'
+            + recordPhotoLink
+            + handlePhotoLink
+            + '</article>'
+            + '<h3>流转日志</h3>'
+            + (logs || '<article class="list-row">暂无日志</article>');
     }
 
     byId('manualForm').addEventListener('submit', async function (event) {
