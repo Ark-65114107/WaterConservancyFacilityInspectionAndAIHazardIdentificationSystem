@@ -40,5 +40,45 @@ window.WaterInspection = {
             button.disabled = false;
             button.textContent = originalText;
         }
+    },
+    isAdmin(user) {
+        return user && user.role === "ADMIN";
+    },
+    isInspector(user) {
+        return user && user.role === "INSPECTOR";
+    },
+    isHandler(user) {
+        return user && user.role === "HANDLER";
+    },
+    canAccessRole(user, roleList) {
+        if (!roleList) {
+            return true;
+        }
+        const roles = String(roleList).split(",").map(function (role) {
+            return role.trim();
+        }).filter(Boolean);
+        return !!user && roles.indexOf(user.role) !== -1;
+    },
+    applyRoleVisibility(user, root) {
+        const scope = root || document;
+        Array.prototype.forEach.call(scope.querySelectorAll("[data-admin-only]"), function (element) {
+            element.hidden = !WaterInspection.isAdmin(user);
+        });
+        Array.prototype.forEach.call(scope.querySelectorAll("[data-role-only]"), function (element) {
+            element.hidden = !WaterInspection.canAccessRole(user, element.getAttribute("data-role-only"));
+        });
+        Array.prototype.forEach.call(scope.querySelectorAll("[data-role-disabled]"), function (element) {
+            element.disabled = !WaterInspection.canAccessRole(user, element.getAttribute("data-role-disabled"));
+        });
+    },
+    showForbiddenPage(message) {
+        const main = document.querySelector("main");
+        if (!main) {
+            return;
+        }
+        main.innerHTML = '<section class="task-table-panel access-denied-panel">'
+            + '<h1>Access denied</h1>'
+            + '<p>' + (message || "Current user does not have permission to access this page.") + '</p>'
+            + '</section>';
     }
 };

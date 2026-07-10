@@ -22,10 +22,10 @@
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/tasks.jsp"><span>巡检任务</span></a>
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/records.jsp"><span>巡检记录</span></a>
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/work-orders.jsp"><span>隐患工单</span></a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/users.jsp"><span>用户管理</span></a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/facility-types.jsp"><span>设施类型</span></a>
-            <a class="home-nav-item active" href="${pageContext.request.contextPath}/pages/locations.jsp"><span>巡检地点</span></a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/risk-types.jsp"><span>隐患类型</span></a>
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/users.jsp"><span>用户管理</span></a>
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/facility-types.jsp"><span>设施类型</span></a>
+            <a class="home-nav-item active" data-admin-only href="${pageContext.request.contextPath}/pages/locations.jsp"><span>巡检地点</span></a>
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/risk-types.jsp"><span>隐患类型</span></a>
         </nav>
         <div class="home-sidebar-note">
             <strong>基础资料</strong>
@@ -306,7 +306,14 @@
             if (result.code === 200 && result.data) {
                 byId('currentUser').textContent = result.data.realName || result.data.username || '当前用户';
                 byId('currentRole').textContent = roleLabels[result.data.role] || result.data.role || '已登录';
+                WaterInspection.applyRoleVisibility(result.data);
+                if (!WaterInspection.isAdmin(result.data)) {
+                    WaterInspection.showForbiddenPage('当前用户无权限访问巡检地点管理页面。');
+                    return null;
+                }
+                return result.data;
             }
+            return null;
         });
     }
 
@@ -490,8 +497,11 @@
         });
     });
 
-    loadCurrentUser();
-    loadFacilityTypes().then(loadLocations);
+    loadCurrentUser().then(function (user) {
+        if (user) {
+            loadFacilityTypes().then(loadLocations);
+        }
+    });
 </script>
 </body>
 </html>

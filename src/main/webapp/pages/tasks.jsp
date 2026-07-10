@@ -31,16 +31,16 @@
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/work-orders.jsp">
                 <span>隐患工单</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/users.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/users.jsp">
                 <span>用户管理</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/facility-types.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/facility-types.jsp">
                 <span>设施类型</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/locations.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/locations.jsp">
                 <span>巡检地点</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/risk-types.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/risk-types.jsp">
                 <span>隐患类型</span>
             </a>
         </nav>
@@ -80,7 +80,7 @@
                     <p>操作按钮位于表格左上角，单行任务支持详情、派发、删除等操作。</p>
                 </div>
                 <div class="task-toolbar-actions">
-                    <button id="createTaskBtn" class="task-primary-btn" type="button">创建任务</button>
+                    <button id="createTaskBtn" class="task-primary-btn" data-role-only="ADMIN" type="button">创建任务</button>
                     <button id="refreshTaskBtn" class="task-secondary-btn" type="button">刷新</button>
                 </div>
             </div>
@@ -497,21 +497,31 @@
             const actionCell = document.createElement('td');
             const actions = document.createElement('div');
             actions.className = 'task-row-actions';
-            actions.appendChild(createActionButton('编辑', 'task-link-btn', function () {
-                openEditModal(task.id);
-            }));
-            actions.appendChild(createActionButton('派发', 'task-link-btn', function () {
-                openAssignModal(task);
-            }));
-            actions.appendChild(createActionButton('打卡', 'task-link-btn', function () {
-                openCheckInModal(task);
-            }));
-            actions.appendChild(createActionButton('记录', 'task-link-btn', function () {
-                window.location.href = contextPath + '/pages/records.jsp?taskId=' + encodeURIComponent(task.id);
-            }));
-            actions.appendChild(createActionButton('删除', 'task-danger-btn', function () {
-                cancelTask(task);
-            }));
+            if (WaterInspection.isAdmin(currentUser)) {
+                actions.appendChild(createActionButton('详情', 'task-link-btn', function () {
+                    openEditModal(task.id);
+                }));
+                actions.appendChild(createActionButton('派发', 'task-link-btn', function () {
+                    openAssignModal(task);
+                }));
+                actions.appendChild(createActionButton('取消', 'task-danger-btn', function () {
+                    cancelTask(task);
+                }));
+            }
+            if (WaterInspection.isInspector(currentUser)) {
+                actions.appendChild(createActionButton('打卡', 'task-link-btn', function () {
+                    openCheckInModal(task);
+                }));
+                actions.appendChild(createActionButton('记录', 'task-link-btn', function () {
+                    window.location.href = contextPath + '/pages/records.jsp?taskId=' + encodeURIComponent(task.id);
+                }));
+            }
+            if (!actions.childNodes.length) {
+                const emptyAction = document.createElement('span');
+                emptyAction.className = 'record-empty-text';
+                emptyAction.textContent = '无可用操作';
+                actions.appendChild(emptyAction);
+            }
             actionCell.appendChild(actions);
             row.appendChild(actionCell);
 
@@ -525,6 +535,7 @@
                 currentUser = result.data;
                 byId('currentUser').textContent = result.data.realName || result.data.username || '当前用户';
                 byId('currentRole').textContent = roleLabels[result.data.role] || result.data.role || '已登录';
+                WaterInspection.applyRoleVisibility(currentUser);
             }
         });
     }
@@ -724,9 +735,10 @@
         });
     });
 
-    loadCurrentUser();
-    loadLocations();
-    loadTasks();
+    loadCurrentUser().then(function () {
+        loadLocations();
+        loadTasks();
+    });
 </script>
 </body>
 </html>

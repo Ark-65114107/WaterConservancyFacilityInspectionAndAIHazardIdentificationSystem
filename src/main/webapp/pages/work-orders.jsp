@@ -31,16 +31,16 @@
             <a class="home-nav-item active" href="${pageContext.request.contextPath}/pages/work-orders.jsp">
                 <span>隐患工单</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/users.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/users.jsp">
                 <span>用户管理</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/facility-types.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/facility-types.jsp">
                 <span>设施类型</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/locations.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/locations.jsp">
                 <span>巡检地点</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/risk-types.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/risk-types.jsp">
                 <span>隐患类型</span>
             </a>
         </nav>
@@ -63,7 +63,7 @@
     <section id="orderAlert" class="task-alert" hidden></section>
 
     <section class="task-layout">
-        <form id="manualForm" class="panel">
+        <form id="manualForm" class="panel" data-role-only="ADMIN">
             <h2>手动创建工单</h2>
             <div class="form-row">
                 <label for="recordId">巡检记录 ID</label>
@@ -139,7 +139,7 @@
     </section>
 
     <section class="task-layout">
-        <form id="assignForm" class="panel">
+        <form id="assignForm" class="panel" data-role-only="ADMIN">
             <h2>分派工单</h2>
             <div class="form-row">
                 <label for="assignWorkOrderId">工单 ID</label>
@@ -153,7 +153,7 @@
             <p id="assignMessage" class="message"></p>
         </form>
 
-        <form id="handleForm" class="panel" enctype="multipart/form-data">
+        <form id="handleForm" class="panel" data-role-only="HANDLER" enctype="multipart/form-data">
             <h2>提交处置结果</h2>
             <div class="form-row">
                 <label for="handleWorkOrderId">工单 ID</label>
@@ -174,7 +174,7 @@
     </section>
 
     <section class="task-layout">
-        <form id="acceptanceForm" class="panel">
+        <form id="acceptanceForm" class="panel" data-role-only="ADMIN">
             <h2>验收工单</h2>
             <div class="form-row">
                 <label for="acceptWorkOrderId">工单 ID</label>
@@ -243,6 +243,7 @@
     };
 
     let riskTypeCache = [];
+    let currentUser = null;
 
     function byId(id) {
         return document.getElementById(id);
@@ -324,6 +325,11 @@
         return WaterInspection.parseJsonResponse(response);
     }
 
+    async function getJson(url) {
+        const response = await fetch(contextPath + url);
+        return WaterInspection.parseJsonResponse(response);
+    }
+
     function riskTypeName(riskType) {
         return riskType.typeName || riskTypeLabels[riskType.typeCode] || riskType.typeCode || '-';
     }
@@ -388,6 +394,16 @@
             return;
         }
         renderRiskTypeControls();
+    }
+
+    async function loadCurrentUser() {
+        const result = await getJson('/api/auth/current');
+        if (result.code === 200 && result.data) {
+            currentUser = result.data;
+            WaterInspection.applyRoleVisibility(currentUser);
+            return;
+        }
+        setAlert(result.message || '登录状态读取失败，请重新登录。', 'error');
     }
 
     function renderOrder(order) {
@@ -569,8 +585,10 @@
     byId('sourceFilter').addEventListener('change', loadOrders);
     byId('riskTypeFilter').addEventListener('change', loadOrders);
     byId('riskLevelFilter').addEventListener('change', loadOrders);
-    loadRiskTypes();
-    loadOrders();
+    loadCurrentUser().then(function () {
+        loadRiskTypes();
+        loadOrders();
+    });
 </script>
 </body>
 </html>

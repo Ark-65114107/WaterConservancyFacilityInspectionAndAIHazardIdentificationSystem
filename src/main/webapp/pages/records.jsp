@@ -31,16 +31,16 @@
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/work-orders.jsp">
                 <span>隐患工单</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/users.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/users.jsp">
                 <span>用户管理</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/facility-types.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/facility-types.jsp">
                 <span>设施类型</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/locations.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/locations.jsp">
                 <span>巡检地点</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/risk-types.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/risk-types.jsp">
                 <span>隐患类型</span>
             </a>
         </nav>
@@ -66,7 +66,7 @@
 
         <section id="recordAlert" class="task-alert" hidden></section>
 
-        <section class="record-submit-panel">
+        <section class="record-submit-panel" data-role-only="INSPECTOR">
             <div class="task-panel-toolbar">
                 <div>
                     <h2>提交巡检记录</h2>
@@ -196,7 +196,7 @@
                 <div id="aiDetail" class="record-detail-content"></div>
             </section>
 
-            <section class="record-detail-panel">
+            <section class="record-detail-panel" data-role-only="ADMIN">
                 <div class="task-panel-toolbar">
                     <div>
                         <h2>人工复核</h2>
@@ -240,7 +240,7 @@
                 <p id="reviewMessage" class="task-form-message"></p>
             </section>
 
-            <section class="record-detail-panel">
+            <section class="record-detail-panel" data-role-only="ADMIN">
                 <div class="task-panel-toolbar">
                     <div>
                         <h2>手动新增隐患工单</h2>
@@ -773,6 +773,7 @@
             if (result.code === 200 && result.data) {
                 byId('currentUser').textContent = result.data.realName || result.data.username || '当前用户';
                 byId('currentRole').textContent = roleLabels[result.data.role] || result.data.role || '已登录';
+                WaterInspection.applyRoleVisibility(result.data);
                 return;
             }
             byId('currentRole').textContent = '未登录';

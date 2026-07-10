@@ -31,16 +31,16 @@
             <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/work-orders.jsp">
                 <span>隐患工单</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/users.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/users.jsp">
                 <span>用户管理</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/facility-types.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/facility-types.jsp">
                 <span>设施类型</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/locations.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/locations.jsp">
                 <span>巡检地点</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/risk-types.jsp">
+            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/risk-types.jsp">
                 <span>隐患类型</span>
             </a>
         </nav>
@@ -75,8 +75,8 @@
                 <p>巡检人员提交记录和现场照片后，系统自动关联 AI 识别结果；复核与建单统一回到巡检记录详情页完成。</p>
             </div>
             <div class="home-hero-actions">
-                <a class="home-primary-button" href="${pageContext.request.contextPath}/pages/tasks.jsp">创建巡检任务</a>
-                <a class="home-secondary-button" href="${pageContext.request.contextPath}/pages/records.jsp">提交巡检记录</a>
+                <a class="home-primary-button" data-role-only="ADMIN" href="${pageContext.request.contextPath}/pages/tasks.jsp">创建巡检任务</a>
+                <a class="home-secondary-button" data-role-only="ADMIN,INSPECTOR" href="${pageContext.request.contextPath}/pages/records.jsp">提交巡检记录</a>
             </div>
         </section>
 
@@ -265,6 +265,7 @@
         if (result.code === 200 && result.data) {
             setText('userName', result.data.realName || result.data.username || '当前用户');
             setText('userRole', roleLabels[result.data.role] || result.data.role || '已登录');
+            WaterInspection.applyRoleVisibility(result.data);
             return;
         }
         setText('userRole', '未登录');
