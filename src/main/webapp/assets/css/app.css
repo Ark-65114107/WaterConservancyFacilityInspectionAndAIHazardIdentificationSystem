@@ -1214,6 +1214,11 @@ a.link-button {
     background: #f3f7fa;
 }
 
+.task-modal-form input[readonly] {
+    color: #52606d;
+    background: #f3f7fa;
+}
+
 @media (max-width: 1180px) {
     .task-filter-bar {
         grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>巡检任务 - 水利设施巡检工单管理平台</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 </head>
 <body class="home-body">
 <div class="home-shell task-admin-shell">
@@ -164,17 +165,18 @@
             <div class="task-form-grid">
                 <label class="task-form-full">
                     <span>巡检地点</span>
-                    <select id="locationSelector">
-                        <option value="">手动填写设施信息</option>
+                    <select id="locationSelector" required>
+                        <option value="">请选择巡检地点</option>
                     </select>
                 </label>
                 <label>
                     <span>设施名称</span>
-                    <input id="facilityName" name="facilityName" required>
+                    <input id="facilityName" name="facilityName" readonly required>
                 </label>
                 <label>
                     <span>设施类型</span>
-                    <select id="facilityType" name="facilityType" required>
+                    <input id="facilityType" name="facilityType" type="hidden">
+                    <select id="facilityTypeView" disabled>
                         <option value="">请选择</option>
                         <option value="DAM">堤坝</option>
                         <option value="GATE">闸门</option>
@@ -187,15 +189,17 @@
                 </label>
                 <label>
                     <span>巡检地点</span>
-                    <input id="location" name="location" required>
+                    <input id="location" name="location" readonly required>
                 </label>
                 <label>
                     <span>截止时间</span>
-                    <input id="deadline" name="deadline" placeholder="2026-07-15 18:00:00" required>
+                    <input id="deadline" name="deadline" type="datetime-local" required>
                 </label>
                 <label>
-                    <span>巡检人员 ID</span>
-                    <input id="inspectorId" name="inspectorId" placeholder="可选">
+                    <span>巡检人员</span>
+                    <select id="inspectorId" name="inspectorId" required>
+                        <option value="">请选择巡检人员</option>
+                    </select>
                 </label>
                 <label>
                     <span>任务编号</span>
@@ -265,6 +269,8 @@
     </section>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/zh.js"></script>
 <script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
@@ -297,6 +303,7 @@
 
     let taskCache = [];
     let locationCache = [];
+    let inspectorCache = [];
     let currentUser = null;
 
     function byId(id) {
@@ -325,6 +332,25 @@
         return String(value).replace('T', ' ');
     }
 
+    function toDeadlineInputValue(value) {
+        if (!value) {
+            return '';
+        }
+        const normalized = String(value).replace(' ', 'T');
+        return normalized.length >= 16 ? normalized.substring(0, 16) : normalized;
+    }
+
+    function normalizeDeadlineValue(value) {
+        if (!value) {
+            return '';
+        }
+        let normalized = String(value).trim().replace('T', ' ');
+        if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(normalized)) {
+            normalized += ':00';
+        }
+        return normalized;
+    }
+
     function requestJson(url, options) {
         return fetch(contextPath + url, options).then(function (response) {
             return WaterInspection.parseJsonResponse(response);
@@ -342,8 +368,11 @@
     }
 
     function locationText(location) {
-        const code = location.locationCode ? location.locationCode + ' / ' : '';
-        return code + (location.locationName || location.facilityName || '-') + ' - ' + (location.address || '-');
+        return (location.locationName || '-') + ' / ' + (location.facilityName || '-') + ' / ' + (location.address || '-');
+    }
+
+    function inspectorText(user) {
+        return (user.realName || user.username || '-') + '（' + (user.username || '-') + '）';
     }
 
     function loadLocations() {
@@ -359,10 +388,10 @@
             }
             locationCache = Array.isArray(result.data.records) ? result.data.records : [];
             selector.innerHTML = '';
-            const manualOption = document.createElement('option');
-            manualOption.value = '';
-            manualOption.textContent = locationCache.length > 0 ? '手动填写设施信息' : '暂无可用巡检地点';
-            selector.appendChild(manualOption);
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = locationCache.length > 0 ? '请选择巡检地点' : '暂无可用巡检地点';
+            selector.appendChild(placeholder);
             locationCache.forEach(function (location) {
                 const option = document.createElement('option');
                 option.value = String(location.id);
@@ -371,7 +400,37 @@
             });
             selector.disabled = locationCache.length === 0;
             if (locationCache.length === 0) {
-                setAlert('暂无可用巡检地点，可继续手动填写任务设施信息', 'info');
+                setAlert('暂无可用巡检地点，请先维护并启用巡检地点后再创建任务', 'info');
+            }
+        });
+    }
+
+    function loadInspectors() {
+        const selector = byId('inspectorId');
+        selector.disabled = true;
+        selector.innerHTML = '<option value="">正在加载巡检人员...</option>';
+        return requestJson('/api/users?role=INSPECTOR&status=ENABLED&pageSize=100').then(function (result) {
+            if (result.code !== 200 || !result.data) {
+                inspectorCache = [];
+                selector.innerHTML = '<option value="">巡检人员加载失败</option>';
+                setAlert(result.message || '巡检人员加载失败，请刷新后重试', 'error');
+                return;
+            }
+            inspectorCache = Array.isArray(result.data.records) ? result.data.records : [];
+            selector.innerHTML = '';
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = inspectorCache.length > 0 ? '请选择巡检人员' : '暂无可用巡检人员';
+            selector.appendChild(placeholder);
+            inspectorCache.forEach(function (user) {
+                const option = document.createElement('option');
+                option.value = String(user.id);
+                option.textContent = inspectorText(user);
+                selector.appendChild(option);
+            });
+            selector.disabled = inspectorCache.length === 0;
+            if (inspectorCache.length === 0) {
+                setAlert('暂无可用巡检人员，请先启用巡检人员账号后再创建任务', 'info');
             }
         });
     }
@@ -383,11 +442,29 @@
         });
         byId('locationId').value = selected ? selected.id : '';
         if (!selected) {
+            byId('facilityName').value = '';
+            byId('facilityType').value = '';
+            byId('facilityTypeView').value = '';
+            byId('location').value = '';
             return;
         }
         byId('facilityName').value = selected.facilityName || '';
         byId('facilityType').value = selected.facilityType || '';
+        byId('facilityTypeView').value = selected.facilityType || '';
         byId('location').value = selected.address || '';
+    }
+
+    function initDeadlinePicker() {
+        const deadline = byId('deadline');
+        if (!deadline || typeof window.flatpickr !== 'function') {
+            return;
+        }
+        window.flatpickr(deadline, {
+            enableTime: true,
+            time_24hr: true,
+            dateFormat: 'Y-m-d\\TH:i',
+            locale: window.flatpickr.l10ns && window.flatpickr.l10ns.zh ? window.flatpickr.l10ns.zh : undefined
+        });
     }
 
     function submitWithLock(form, messageElement, action) {
@@ -563,13 +640,19 @@
         byId('modalTaskId').value = '';
         byId('locationId').value = '';
         byId('locationSelector').value = '';
+        byId('facilityName').value = '';
+        byId('facilityType').value = '';
+        byId('facilityTypeView').value = '';
+        byId('location').value = '';
+        byId('inspectorId').value = '';
         byId('taskNoView').value = '';
         byId('taskMessage').textContent = '';
         Array.prototype.forEach.call(byId('taskForm').elements, function (field) {
-            if (field.id !== 'taskNoView') {
+            if (field.id !== 'taskNoView' && field.id !== 'facilityTypeView') {
                 field.disabled = false;
             }
         });
+        byId('facilityTypeView').disabled = true;
         byId('taskSubmitBtn').disabled = false;
         byId('taskSubmitBtn').textContent = '保存';
     }
@@ -588,8 +671,9 @@
         byId('locationSelector').value = task.locationId || '';
         byId('facilityName').value = task.facilityName || '';
         byId('facilityType').value = task.facilityType || '';
+        byId('facilityTypeView').value = task.facilityType || '';
         byId('location').value = task.location || '';
-        byId('deadline').value = formatDateTime(task.deadline);
+        byId('deadline').value = toDeadlineInputValue(task.deadline);
         byId('inspectorId').value = task.inspectorId || '';
         byId('taskNoView').value = task.taskNo || '';
         byId('description').value = task.description || '';
@@ -689,10 +773,25 @@
         const message = byId('taskMessage');
         message.textContent = '';
         applySelectedLocation();
+        if (!byId('locationSelector').value) {
+            message.textContent = '请选择巡检地点';
+            return;
+        }
+        if (!byId('inspectorId').value) {
+            message.textContent = '请选择巡检人员';
+            return;
+        }
+        if (!byId('deadline').value) {
+            message.textContent = '请选择截止时间';
+            return;
+        }
         submitWithLock(form, message, function () {
-            return postUrlEncoded('/api/tasks', new FormData(form)).then(function (result) {
+            const payload = new FormData(form);
+            payload.set('deadline', normalizeDeadlineValue(byId('deadline').value));
+            return postUrlEncoded('/api/tasks', payload).then(function (result) {
             message.textContent = result.message || (result.code === 200 ? '任务创建成功' : '任务创建失败');
             if (result.code === 200) {
+                resetTaskForm();
                 closeTaskModal();
                 setAlert(result.message || '任务创建成功', 'success');
                 loadTasks();
@@ -736,7 +835,9 @@
     });
 
     loadCurrentUser().then(function () {
+        initDeadlinePicker();
         loadLocations();
+        loadInspectors();
         loadTasks();
     });
 </script>
