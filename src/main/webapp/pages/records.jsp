@@ -174,110 +174,132 @@
             </div>
         </section>
 
-        <section id="recordDetailPanel" class="record-detail-grid" hidden>
-            <section class="record-detail-panel">
-                <div class="task-panel-toolbar">
-                    <div>
-                        <h2>巡检记录详情</h2>
-                        <p>基础信息、文字记录和现场照片。</p>
-                    </div>
-                    <button id="closeDetailBtn" class="task-ghost-btn" type="button">收起详情</button>
-                </div>
-                <div id="recordDetail" class="record-detail-content"></div>
-            </section>
-
-            <section class="record-detail-panel">
-                <div class="task-panel-toolbar">
-                    <div>
-                        <h2>AI 识别结果</h2>
-                        <p>结果绑定到当前巡检记录，复核后可生成隐患工单。</p>
-                    </div>
-                </div>
-                <div id="aiDetail" class="record-detail-content"></div>
-            </section>
-
-            <section class="record-detail-panel" data-role-only="ADMIN">
-                <div class="task-panel-toolbar">
-                    <div>
-                        <h2>人工复核</h2>
-                        <p>管理员或负责人可确认隐患、标记误报，并调整隐患类型和等级。</p>
-                    </div>
-                </div>
-                <form id="reviewForm" class="record-action-form">
-                    <input id="reviewAiResultId" name="aiResultId" type="hidden">
-                    <label>
-                        <span>复核结论</span>
-                        <select id="reviewResult" name="reviewResult" required>
-                            <option value="CONFIRMED">确认为隐患</option>
-                            <option value="REJECTED">标记为误报</option>
-                            <option value="NORMAL">确认无隐患</option>
-                        </select>
-                    </label>
-                    <label>
-                        <span>隐患类型</span>
-                        <select id="reviewRiskType" name="riskType">
-                            <option value="">正在加载隐患类型...</option>
-                        </select>
-                    </label>
-                    <label>
-                        <span>隐患等级</span>
-                        <select id="reviewRiskLevel" name="riskLevel">
-                            <option value="LOW">低</option>
-                            <option value="MEDIUM">中</option>
-                            <option value="HIGH">高</option>
-                        </select>
-                    </label>
-                    <label class="record-form-wide">
-                        <span>复核说明</span>
-                        <textarea id="reviewComment" name="reviewComment" rows="3"></textarea>
-                    </label>
-                    <label class="record-checkbox-row">
-                        <input id="createWorkOrder" name="createWorkOrder" type="checkbox" value="true">
-                        <span>复核通过后生成隐患工单</span>
-                    </label>
-                    <button class="task-primary-btn" type="submit">提交复核</button>
-                </form>
-                <p id="reviewMessage" class="task-form-message"></p>
-            </section>
-
-            <section class="record-detail-panel" data-role-only="ADMIN">
-                <div class="task-panel-toolbar">
-                    <div>
-                        <h2>手动新增隐患工单</h2>
-                        <p>保留传统人工识别流程，AI 未识别、识别失败或现场人工发现问题时仍可建单。</p>
-                    </div>
-                </div>
-                <form id="manualOrderForm" class="record-action-form">
-                    <input id="manualRecordId" name="recordId" type="hidden">
-                    <label>
-                        <span>隐患类型</span>
-                        <select id="manualRiskType" name="riskType" required>
-                            <option value="">正在加载隐患类型...</option>
-                        </select>
-                    </label>
-                    <label>
-                        <span>隐患等级</span>
-                        <select id="manualRiskLevel" name="riskLevel" required>
-                            <option value="LOW">低</option>
-                            <option value="MEDIUM">中</option>
-                            <option value="HIGH">高</option>
-                        </select>
-                    </label>
-                    <label class="record-form-wide">
-                        <span>隐患描述</span>
-                        <textarea id="manualDescription" name="riskDescription" rows="3" required></textarea>
-                    </label>
-                    <label class="record-form-wide">
-                        <span>整改建议</span>
-                        <textarea id="manualSuggestion" name="rectificationSuggestion" rows="3"></textarea>
-                    </label>
-                    <button class="task-secondary-btn" type="submit">手动创建工单</button>
-                </form>
-                <p id="manualOrderMessage" class="task-form-message"></p>
-            </section>
-        </section>
     </main>
 </div>
+
+<section id="recordDetailModal" class="task-modal record-modal" hidden>
+    <div class="task-modal-backdrop" data-modal-close></div>
+    <div class="task-modal-panel record-modal-panel" role="dialog" aria-modal="true" aria-labelledby="recordDetailTitle">
+        <header class="task-modal-header">
+            <div>
+                <h2 id="recordDetailTitle">巡检记录详情</h2>
+                <p>基础信息、任务信息、文字记录和现场照片预览。</p>
+            </div>
+            <button class="task-ghost-btn" type="button" data-modal-close>关闭</button>
+        </header>
+        <div class="record-modal-body">
+            <div id="recordDetail" class="record-detail-content"></div>
+        </div>
+    </div>
+</section>
+
+<section id="aiResultModal" class="task-modal record-modal" hidden>
+    <div class="task-modal-backdrop" data-modal-close></div>
+    <div class="task-modal-panel record-modal-panel" role="dialog" aria-modal="true" aria-labelledby="aiResultTitle">
+        <header class="task-modal-header">
+            <div>
+                <h2 id="aiResultTitle">AI 识别结果</h2>
+                <p>AI 结果仅作辅助判断，最终结论以人工复核为准。</p>
+            </div>
+            <button class="task-ghost-btn" type="button" data-modal-close>关闭</button>
+        </header>
+        <div class="record-modal-body">
+            <div id="aiDetail" class="record-detail-content"></div>
+        </div>
+    </div>
+</section>
+
+<section id="reviewModal" class="task-modal record-modal" hidden>
+    <div class="task-modal-backdrop" data-modal-close></div>
+    <div class="task-modal-panel record-modal-panel" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+        <header class="task-modal-header">
+            <div>
+                <h2 id="reviewTitle">人工复核</h2>
+                <p>确认隐患、标记误报或确认无隐患，并可同步生成隐患工单。</p>
+            </div>
+            <button class="task-ghost-btn" type="button" data-modal-close>关闭</button>
+        </header>
+        <form id="reviewForm" class="record-action-form record-modal-form">
+            <input id="reviewAiResultId" name="aiResultId" type="hidden">
+            <label>
+                <span>复核结论</span>
+                <select id="reviewResult" name="reviewResult" required>
+                    <option value="CONFIRMED">确认为隐患</option>
+                    <option value="REJECTED">标记为误报</option>
+                    <option value="NORMAL">确认无隐患</option>
+                </select>
+            </label>
+            <label>
+                <span>修正隐患类型</span>
+                <select id="reviewRiskType" name="riskType">
+                    <option value="">正在加载隐患类型...</option>
+                </select>
+            </label>
+            <label>
+                <span>隐患等级</span>
+                <select id="reviewRiskLevel" name="riskLevel">
+                    <option value="LOW">低</option>
+                    <option value="MEDIUM">中</option>
+                    <option value="HIGH">高</option>
+                </select>
+            </label>
+            <label class="record-form-wide">
+                <span>复核意见</span>
+                <textarea id="reviewComment" name="reviewComment" rows="3"></textarea>
+            </label>
+            <label class="record-checkbox-row">
+                <input id="createWorkOrder" name="createWorkOrder" type="checkbox" value="true">
+                <span>同时生成隐患工单</span>
+            </label>
+            <div class="record-modal-footer">
+                <p id="reviewMessage" class="task-form-message"></p>
+                <button class="task-primary-btn" type="submit">提交复核</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section id="manualOrderModal" class="task-modal record-modal" hidden>
+    <div class="task-modal-backdrop" data-modal-close></div>
+    <div class="task-modal-panel record-modal-panel" role="dialog" aria-modal="true" aria-labelledby="manualOrderTitle">
+        <header class="task-modal-header">
+            <div>
+                <h2 id="manualOrderTitle">手动新增隐患工单</h2>
+                <p>AI 未识别、识别失败或现场人工发现问题时，可从当前记录直接建单。</p>
+            </div>
+            <button class="task-ghost-btn" type="button" data-modal-close>关闭</button>
+        </header>
+        <form id="manualOrderForm" class="record-action-form record-modal-form">
+            <input id="manualRecordId" name="recordId" type="hidden">
+            <label>
+                <span>隐患类型</span>
+                <select id="manualRiskType" name="riskType" required>
+                    <option value="">正在加载隐患类型...</option>
+                </select>
+            </label>
+            <label>
+                <span>隐患等级</span>
+                <select id="manualRiskLevel" name="riskLevel" required>
+                    <option value="LOW">低</option>
+                    <option value="MEDIUM">中</option>
+                    <option value="HIGH">高</option>
+                </select>
+            </label>
+            <label class="record-form-wide">
+                <span>隐患描述</span>
+                <textarea id="manualDescription" name="riskDescription" rows="3" required></textarea>
+            </label>
+            <label class="record-form-wide">
+                <span>整改建议</span>
+                <textarea id="manualSuggestion" name="rectificationSuggestion" rows="3"></textarea>
+            </label>
+            <div class="record-modal-footer">
+                <p id="manualOrderMessage" class="task-form-message"></p>
+                <button class="task-primary-btn" type="submit">创建工单</button>
+            </div>
+        </form>
+    </div>
+</section>
 
 <script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
 <script>
@@ -314,6 +336,7 @@
     let aiStatusCache = {};
     let riskTypeCache = [];
     let currentRecordId = '';
+    let currentUser = null;
 
     function byId(id) {
         return document.getElementById(id);
@@ -328,6 +351,47 @@
 
     function clearAlert() {
         byId('recordAlert').hidden = true;
+    }
+
+    function openModal(id) {
+        const modal = byId(id);
+        if (!modal) {
+            return;
+        }
+        modal.hidden = false;
+        document.body.classList.add('record-modal-open');
+    }
+
+    function closeModal(modal) {
+        if (!modal) {
+            return;
+        }
+        modal.hidden = true;
+        resetModalState(modal.id);
+        if (!document.querySelector('.record-modal:not([hidden])')) {
+            document.body.classList.remove('record-modal-open');
+        }
+    }
+
+    function resetModalState(modalId) {
+        if (modalId === 'reviewModal') {
+            byId('reviewForm').reset();
+            byId('reviewAiResultId').value = '';
+            byId('reviewMessage').textContent = '';
+            renderRiskTypeSelects();
+        }
+        if (modalId === 'manualOrderModal') {
+            byId('manualOrderForm').reset();
+            byId('manualRecordId').value = '';
+            byId('manualOrderMessage').textContent = '';
+            renderRiskTypeSelects();
+        }
+        if (modalId === 'recordDetailModal') {
+            byId('recordDetail').innerHTML = '';
+        }
+        if (modalId === 'aiResultModal') {
+            byId('aiDetail').innerHTML = '';
+        }
     }
 
     function labelOf(map, value) {
@@ -491,6 +555,18 @@
         return td;
     }
 
+    function createActionButton(text, handler, adminOnly) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'task-link-btn';
+        button.textContent = text;
+        if (adminOnly) {
+            button.setAttribute('data-admin-only', '');
+        }
+        button.addEventListener('click', handler);
+        return button;
+    }
+
     function renderRecords(records) {
         const tbody = byId('recordTableBody');
         tbody.innerHTML = '';
@@ -542,19 +618,26 @@
             const actionCell = document.createElement('td');
             const actions = document.createElement('div');
             actions.className = 'task-row-actions record-row-actions';
-            const detailButton = document.createElement('button');
-            detailButton.type = 'button';
-            detailButton.className = 'task-link-btn';
-            detailButton.textContent = '查看详情';
-            detailButton.addEventListener('click', function () {
-                loadRecordDetail(record.id);
-            });
-            actions.appendChild(detailButton);
+            actions.appendChild(createActionButton('查看详情', function () {
+                openRecordDetailModal(record.id);
+            }));
+            actions.appendChild(createActionButton('AI 结果', function () {
+                openAiResultModal(record.id);
+            }));
+            actions.appendChild(createActionButton('人工复核', function () {
+                openReviewModal(record.id);
+            }, true));
+            actions.appendChild(createActionButton('新增工单', function () {
+                openManualOrderModal(record.id);
+            }, true));
             actionCell.appendChild(actions);
             row.appendChild(actionCell);
 
             tbody.appendChild(row);
         });
+        if (currentUser) {
+            WaterInspection.applyRoleVisibility(currentUser, tbody);
+        }
     }
 
     function updateAiStatus(recordId, status) {
@@ -716,33 +799,80 @@
         detail.querySelector('p').textContent = message || '记录提交后会自动触发 AI 识别；如果长时间无结果，请检查模型配置或后台任务日志。';
     }
 
-    function loadRecordDetail(recordId) {
-        const panel = byId('recordDetailPanel');
-        panel.hidden = false;
-        panel.scrollIntoView({behavior: 'smooth', block: 'start'});
-        byId('recordDetail').innerHTML = '<p class="record-empty-text">正在加载巡检记录详情...</p>';
-        byId('aiDetail').innerHTML = '<p class="record-empty-text">正在加载 AI 识别结果...</p>';
-        byId('reviewMessage').textContent = '';
-        byId('manualOrderMessage').textContent = '';
-
-        requestJson('/api/records/detail?recordId=' + encodeURIComponent(recordId)).then(function (detailResult) {
+    function fetchRecordDetail(recordId) {
+        currentRecordId = recordId || '';
+        return requestJson('/api/records/detail?recordId=' + encodeURIComponent(recordId)).then(function (detailResult) {
             if (detailResult.code !== 200 || !detailResult.data) {
-                byId('recordDetail').innerHTML = '<p class="record-empty-text">记录详情加载失败</p>';
-                byId('aiDetail').innerHTML = '';
                 setAlert(detailResult.message || '记录详情加载失败', 'error');
+                return null;
+            }
+            return detailResult.data;
+        });
+    }
+
+    function loadAiResult(recordId, record) {
+        return requestJson('/api/ai-risk/result?recordId=' + encodeURIComponent(recordId)).then(function (aiResult) {
+            if (aiResult.code === 200 && aiResult.data) {
+                renderAiDetail(aiResult.data, record);
+                return aiResult.data;
+            }
+            renderNoAiResult(aiResult.message);
+            return null;
+        });
+    }
+
+    function openRecordDetailModal(recordId) {
+        openModal('recordDetailModal');
+        byId('recordDetail').innerHTML = '<p class="record-empty-text">正在加载巡检记录详情...</p>';
+        fetchRecordDetail(recordId).then(function (record) {
+            if (record) {
+                renderRecordDetail(record);
+            } else {
+                byId('recordDetail').innerHTML = '<p class="record-empty-text">记录详情加载失败</p>';
+            }
+        });
+    }
+
+    function openAiResultModal(recordId) {
+        openModal('aiResultModal');
+        byId('aiDetail').innerHTML = '<p class="record-empty-text">正在加载 AI 识别结果...</p>';
+        fetchRecordDetail(recordId).then(function (record) {
+            if (!record) {
+                byId('aiDetail').innerHTML = '<p class="record-empty-text">AI 结果加载失败</p>';
                 return;
             }
+            loadAiResult(recordId, record);
+        });
+    }
 
-            const record = detailResult.data;
-            renderRecordDetail(record);
-
-            requestJson('/api/ai-risk/result?recordId=' + encodeURIComponent(recordId)).then(function (aiResult) {
-                if (aiResult.code === 200 && aiResult.data) {
-                    renderAiDetail(aiResult.data, record);
-                } else {
-                    renderNoAiResult(aiResult.message);
+    function openReviewModal(recordId) {
+        resetModalState('reviewModal');
+        openModal('reviewModal');
+        byId('reviewMessage').textContent = '';
+        byId('reviewAiResultId').value = '';
+        fetchRecordDetail(recordId).then(function (record) {
+            if (!record) {
+                byId('reviewMessage').textContent = '记录详情加载失败，暂不能复核';
+                return;
+            }
+            loadAiResult(recordId, record).then(function (aiResult) {
+                if (!aiResult) {
+                    byId('reviewMessage').textContent = '暂无 AI 识别结果，不能提交 AI 复核；可使用手动新增隐患工单入口。';
                 }
             });
+        });
+    }
+
+    function openManualOrderModal(recordId) {
+        resetModalState('manualOrderModal');
+        currentRecordId = recordId || '';
+        byId('manualRecordId').value = recordId || '';
+        byId('manualOrderMessage').textContent = '';
+        openModal('manualOrderModal');
+        fetchRecordDetail(recordId).then(function (record) {
+            if (!record) {
+                byId('manualOrderMessage').textContent = '记录详情加载失败，请刷新列表后重试';
+            }
         });
     }
 
@@ -773,7 +903,8 @@
             if (result.code === 200 && result.data) {
                 byId('currentUser').textContent = result.data.realName || result.data.username || '当前用户';
                 byId('currentRole').textContent = roleLabels[result.data.role] || result.data.role || '已登录';
-                WaterInspection.applyRoleVisibility(result.data);
+                currentUser = result.data;
+                WaterInspection.applyRoleVisibility(currentUser);
                 return;
             }
             byId('currentRole').textContent = '未登录';
@@ -806,7 +937,7 @@
                 setAlert('巡检记录已提交，AI 识别已由后端自动触发。', 'success');
                 loadRecords();
                 if (result.data && result.data.id) {
-                    loadRecordDetail(result.data.id);
+                    openRecordDetailModal(result.data.id);
                 }
             }
             });
@@ -828,7 +959,9 @@
             byId('reviewMessage').textContent = result.message || (result.code === 200 ? '复核已提交' : '复核提交失败');
             if (result.code === 200 && currentRecordId) {
                 setAlert(result.message || 'AI 复核已提交', 'success');
-                loadRecordDetail(currentRecordId);
+                loadRecords();
+                closeModal(byId('reviewModal'));
+                openAiResultModal(currentRecordId);
             }
             });
         });
@@ -842,8 +975,10 @@
             byId('manualOrderMessage').textContent = result.message || (result.code === 200 ? '工单已创建' : '工单创建失败');
             if (result.code === 200) {
                 byId('manualOrderForm').reset();
-                byId('manualRecordId').value = currentRecordId;
+                byId('manualRecordId').value = '';
                 setAlert(result.message || '手动工单已创建', 'success');
+                closeModal(byId('manualOrderModal'));
+                loadRecords();
             }
             });
         });
@@ -858,8 +993,16 @@
         loadRecords();
     });
     byId('refreshBtn').addEventListener('click', loadRecords);
-    byId('closeDetailBtn').addEventListener('click', function () {
-        byId('recordDetailPanel').hidden = true;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-modal-close]'), function (element) {
+        element.addEventListener('click', function (event) {
+            closeModal(event.target.closest('.record-modal'));
+        });
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            const modal = document.querySelector('.record-modal:not([hidden])');
+            closeModal(modal);
+        }
     });
 
     loadCurrentUser();
