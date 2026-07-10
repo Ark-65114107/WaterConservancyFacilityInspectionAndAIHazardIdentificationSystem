@@ -271,6 +271,72 @@
     </section>
 </div>
 
+<div id="recordModal" class="task-modal" hidden>
+    <div class="task-modal-backdrop" data-close-record></div>
+    <section class="task-modal-panel" role="dialog" aria-modal="true" aria-labelledby="recordModalTitle">
+        <header class="task-modal-header">
+            <div>
+                <h2 id="recordModalTitle">提交巡检记录</h2>
+                <p>仅已打卡任务可提交记录，提交成功后将自动触发 AI 隐患识别。</p>
+            </div>
+            <button class="task-icon-btn" type="button" data-close-record>关闭</button>
+        </header>
+        <form id="recordForm" class="task-modal-form" enctype="multipart/form-data">
+            <input id="recordTaskId" name="taskId" type="hidden">
+            <div class="record-task-summary" aria-label="任务信息">
+                <div>
+                    <span>任务编号</span>
+                    <strong id="recordTaskNo">-</strong>
+                </div>
+                <div>
+                    <span>设施名称</span>
+                    <strong id="recordFacilityName">-</strong>
+                </div>
+                <div>
+                    <span>设施类型</span>
+                    <strong id="recordFacilityType">-</strong>
+                </div>
+                <div>
+                    <span>巡检地点</span>
+                    <strong id="recordTaskLocation">-</strong>
+                </div>
+            </div>
+            <div class="task-form-grid record-modal-grid">
+                <label class="task-form-full">
+                    <span>巡检文字记录</span>
+                    <textarea id="recordContent" name="content" rows="4" required placeholder="填写现场巡检情况、发现的问题或正常状态"></textarea>
+                </label>
+                <label class="task-form-full">
+                    <span>现场照片</span>
+                    <input id="recordPhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+                    <small class="field-hint">仅支持 JPG、PNG、WEBP，大小不超过 10MB。</small>
+                </label>
+                <label>
+                    <span>打卡地点/现场位置</span>
+                    <input id="recordCheckInLocation" name="checkInLocation" required>
+                </label>
+                <label>
+                    <span>经度</span>
+                    <input id="recordLongitude" name="longitude" placeholder="可选">
+                </label>
+                <label>
+                    <span>纬度</span>
+                    <input id="recordLatitude" name="latitude" placeholder="可选">
+                </label>
+                <label>
+                    <span>备注</span>
+                    <input id="recordRemark" name="remark" placeholder="可选">
+                </label>
+            </div>
+            <p id="recordMessage" class="task-form-message"></p>
+            <footer class="task-modal-footer">
+                <button class="task-ghost-btn" type="button" data-close-record>取消</button>
+                <button id="recordSubmitBtn" class="task-primary-btn" type="submit">提交巡检记录</button>
+            </footer>
+        </form>
+    </section>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/zh.js"></script>
 <script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
@@ -308,6 +374,7 @@
     let inspectorCache = [];
     let currentUser = null;
     let currentTaskMode = 'create';
+    let currentRecordTask = null;
 
     function byId(id) {
         return document.getElementById(id);
@@ -522,6 +589,19 @@
         });
     }
 
+    function validateRecordImage(file, messageElement) {
+        if (!file) {
+            messageElement.textContent = '请上传现场照片';
+            return false;
+        }
+        const error = WaterInspection.validateImageFile(file, 10);
+        if (error) {
+            messageElement.textContent = error;
+            return false;
+        }
+        return true;
+    }
+
     function buildTaskQuery() {
         const params = new URLSearchParams();
         params.set('pageSize', '50');
@@ -642,7 +722,7 @@
                 }
                 if (task.status === 'CHECKED_IN') {
                     actions.appendChild(createActionButton('记录', 'task-link-btn', function () {
-                        window.location.href = contextPath + '/pages/records.jsp?taskId=' + encodeURIComponent(task.id);
+                        openRecordModal(task);
                     }));
                 }
             }
@@ -795,6 +875,24 @@
         byId('checkInModal').hidden = true;
     }
 
+    function openRecordModal(task) {
+        currentRecordTask = task;
+        byId('recordForm').reset();
+        byId('recordTaskId').value = task.id || '';
+        byId('recordTaskNo').textContent = task.taskNo || '-';
+        byId('recordFacilityName').textContent = task.facilityName || '-';
+        byId('recordFacilityType').textContent = labelOf(facilityTypeLabels, task.facilityType);
+        byId('recordTaskLocation').textContent = task.location || '-';
+        byId('recordCheckInLocation').value = task.checkInLocation || task.location || '';
+        byId('recordMessage').textContent = '';
+        byId('recordModal').hidden = false;
+    }
+
+    function closeRecordModal() {
+        byId('recordModal').hidden = true;
+        currentRecordTask = null;
+    }
+
     function acceptTask(task) {
         postUrlEncoded('/api/tasks/accept', {taskId: task.id}).then(function (result) {
             if (result.code !== 200) {
@@ -840,6 +938,9 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-close-checkin]'), function (element) {
         element.addEventListener('click', closeCheckInModal);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-close-record]'), function (element) {
+        element.addEventListener('click', closeRecordModal);
     });
 
     byId('taskForm').addEventListener('submit', function (event) {
@@ -912,6 +1013,41 @@
                 setAlert(result.message || '巡检打卡成功', 'success');
                 loadTasks();
             }
+            });
+        });
+    });
+
+    byId('recordForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        const form = event.target;
+        const message = byId('recordMessage');
+        message.textContent = '';
+        if (!currentRecordTask || currentRecordTask.status !== 'CHECKED_IN') {
+            message.textContent = '仅已打卡任务可提交巡检记录';
+            return;
+        }
+        if (!byId('recordContent').value.trim()) {
+            message.textContent = '请填写巡检文字记录';
+            return;
+        }
+        if (!byId('recordCheckInLocation').value.trim()) {
+            message.textContent = '请填写打卡地点或现场位置';
+            return;
+        }
+        if (!validateRecordImage(byId('recordPhoto').files[0], message)) {
+            return;
+        }
+        submitWithLock(form, message, function () {
+            return requestJson('/api/records', {
+                method: 'POST',
+                body: new FormData(form)
+            }).then(function (result) {
+                message.textContent = result.message || (result.code === 200 ? '巡检记录提交成功' : '巡检记录提交失败');
+                if (result.code === 200) {
+                    closeRecordModal();
+                    setAlert('巡检记录已提交，AI 识别已自动触发', 'success');
+                    loadTasks();
+                }
             });
         });
     });

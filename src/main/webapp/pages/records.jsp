@@ -66,37 +66,8 @@
 
         <section id="recordAlert" class="task-alert" hidden></section>
 
-        <section class="record-submit-panel" data-role-only="INSPECTOR">
-            <div class="task-panel-toolbar">
-                <div>
-                    <h2>提交巡检记录</h2>
-                    <p>提交成功后，后端会基于现场照片自动发起 AI 隐患识别。</p>
-                </div>
-            </div>
-            <form id="recordForm" class="record-submit-form" enctype="multipart/form-data">
-                <label>
-                    <span>任务 ID</span>
-                    <input id="taskId" name="taskId" required placeholder="从巡检任务进入时自动带入">
-                </label>
-                <label class="record-form-wide">
-                    <span>巡检文字记录</span>
-                    <textarea id="content" name="content" rows="3" required placeholder="填写现场巡检情况、发现的问题或正常状态"></textarea>
-                </label>
-                <label>
-                    <span>现场照片</span>
-                    <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
-                </label>
-                <label>
-                    <span>记录地点</span>
-                    <input id="checkInLocation" name="checkInLocation" placeholder="如：东闸门右岸平台">
-                </label>
-                <label>
-                    <span>备注</span>
-                    <input id="remark" name="remark" placeholder="可选">
-                </label>
-                <button class="task-primary-btn" type="submit">提交记录</button>
-            </form>
-            <p id="recordMessage" class="task-form-message"></p>
+        <section class="task-alert info">
+            本页面用于查看巡检记录、AI 结果和隐患处理；巡检记录提交请从巡检任务页进入。
         </section>
 
         <section class="task-table-panel">
@@ -913,36 +884,8 @@
 
     const params = new URLSearchParams(window.location.search);
     if (params.get('taskId')) {
-        byId('taskId').value = params.get('taskId');
         byId('filterKeyword').value = params.get('taskId');
     }
-
-    byId('recordForm').addEventListener('submit', function (event) {
-        event.preventDefault();
-        const form = event.target;
-        const message = byId('recordMessage');
-        message.textContent = '';
-        const photo = byId('photo').files[0];
-        if (!validateImage(photo, message)) {
-            return;
-        }
-        submitWithLock(form, function () {
-            return requestJson('/api/records', {
-            method: 'POST',
-            body: new FormData(form)
-        }).then(function (result) {
-            message.textContent = result.message || (result.code === 200 ? '巡检记录提交成功' : '巡检记录提交失败');
-            if (result.code === 200) {
-                form.reset();
-                setAlert('巡检记录已提交，AI 识别已由后端自动触发。', 'success');
-                loadRecords();
-                if (result.data && result.data.id) {
-                    openRecordDetailModal(result.data.id);
-                }
-            }
-            });
-        });
-    });
 
     byId('reviewForm').addEventListener('submit', function (event) {
         event.preventDefault();
