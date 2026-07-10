@@ -46,211 +46,346 @@
         </nav>
 
         <div class="home-sidebar-note">
-            <strong>记录闭环</strong>
-            <span>现场记录提交后自动触发 AI 识别，复核与手动建单统一在记录详情完成。</span>
+            <strong>工单闭环</strong>
+            <span>隐患工单聚焦查询、分派、处置、验收和日志追踪，AI 复核入口保留在巡检记录页。</span>
         </div>
     </aside>
 
-<main class="task-admin-main">
-    <header class="task-admin-header">
-        <div>
-            <p class="home-kicker">Hazard Work Orders</p>
-            <h1>隐患工单</h1>
-            <p>隐患建单、分派、处置、验收与流转日志跟踪</p>
-        </div>
-    </header>
+    <main class="task-admin-main work-order-main">
+        <header class="task-admin-header">
+            <div>
+                <p class="home-kicker">Hazard Work Orders</p>
+                <h1>隐患工单</h1>
+                <p>隐患查询、分派、处置、验收与流转日志追踪</p>
+            </div>
+        </header>
 
-    <section id="orderAlert" class="task-alert" hidden></section>
+        <section id="orderAlert" class="task-alert" hidden></section>
 
-    <section class="task-layout">
-        <form id="manualForm" class="panel" data-role-only="ADMIN">
-            <h2>手动创建工单</h2>
-            <div class="form-row">
-                <label for="recordId">巡检记录 ID</label>
-                <input id="recordId" name="recordId" required>
+        <section class="task-table-panel">
+            <div class="task-panel-toolbar">
+                <div>
+                    <h2>工单列表</h2>
+                    <p>通过行操作查看详情、日志并完成工单流转。</p>
+                </div>
+                <div class="task-toolbar-actions">
+                    <button id="openManualBtn" class="task-primary-btn" type="button" data-role-only="ADMIN">手动建单</button>
+                    <button id="refreshBtn" class="task-secondary-btn" type="button">刷新</button>
+                </div>
             </div>
-            <div class="form-row">
-                <label for="riskType">隐患类型</label>
-                <select id="riskType" name="riskType" required>
-                    <option value="">正在加载隐患类型...</option>
-                </select>
-            </div>
-            <div class="form-row">
-                <label for="riskLevel">隐患等级</label>
-                <select id="riskLevel" name="riskLevel" required>
-                    <option value="LOW">低</option>
-                    <option value="MEDIUM">中</option>
-                    <option value="HIGH">高</option>
-                </select>
-            </div>
-            <div class="form-row">
-                <label for="riskDescription">隐患描述</label>
-                <textarea id="riskDescription" name="riskDescription" rows="4" required></textarea>
-            </div>
-            <div class="form-row">
-                <label for="rectificationSuggestion">整改建议</label>
-                <textarea id="rectificationSuggestion" name="rectificationSuggestion" rows="3"></textarea>
-            </div>
-            <button class="task-primary-btn" type="submit">创建工单</button>
-            <p id="manualMessage" class="message"></p>
-        </form>
 
-        <section class="panel">
-            <h2>工单列表</h2>
-            <div class="form-row">
-                <label for="statusFilter">状态筛选</label>
-                <select id="statusFilter">
-                    <option value="">全部</option>
-                    <option value="PENDING_ASSIGN">待分派</option>
-                    <option value="PROCESSING">处理中</option>
-                    <option value="PENDING_ACCEPTANCE">待验收</option>
-                    <option value="REJECTED">已驳回</option>
-                    <option value="CLOSED">已关闭</option>
-                </select>
+            <div class="task-filter-bar work-order-filter-bar">
+                <label>
+                    <span>工单编号</span>
+                    <input id="orderNoFilter" placeholder="输入工单编号">
+                </label>
+                <label>
+                    <span>状态</span>
+                    <select id="statusFilter">
+                        <option value="">全部</option>
+                        <option value="PENDING_ASSIGN">待分派</option>
+                        <option value="PROCESSING">处理中</option>
+                        <option value="PENDING_ACCEPTANCE">待验收</option>
+                        <option value="REJECTED">已驳回</option>
+                        <option value="CLOSED">已关闭</option>
+                    </select>
+                </label>
+                <label>
+                    <span>来源</span>
+                    <select id="sourceFilter">
+                        <option value="">全部</option>
+                        <option value="AI_REVIEW">AI 复核</option>
+                        <option value="MANUAL">人工创建</option>
+                    </select>
+                </label>
+                <label>
+                    <span>隐患类型</span>
+                    <select id="riskTypeFilter">
+                        <option value="">正在加载...</option>
+                    </select>
+                </label>
+                <label>
+                    <span>隐患等级</span>
+                    <select id="riskLevelFilter">
+                        <option value="">全部</option>
+                        <option value="LOW">低</option>
+                        <option value="MEDIUM">中</option>
+                        <option value="HIGH">高</option>
+                    </select>
+                </label>
+                <button id="searchBtn" class="task-secondary-btn" type="button">查询</button>
             </div>
-            <div class="form-row">
-                <label for="sourceFilter">来源筛选</label>
-                <select id="sourceFilter">
-                    <option value="">全部</option>
-                    <option value="AI_REVIEW">AI 复核</option>
-                    <option value="MANUAL">人工识别</option>
-                </select>
-            </div>
-            <div class="form-row">
-                <label for="riskTypeFilter">隐患类型筛选</label>
-                <select id="riskTypeFilter">
-                    <option value="">正在加载隐患类型...</option>
-                </select>
-            </div>
-            <div class="form-row">
-                <label for="riskLevelFilter">隐患等级筛选</label>
-                <select id="riskLevelFilter">
-                    <option value="">全部</option>
-                    <option value="LOW">低</option>
-                    <option value="MEDIUM">中</option>
-                    <option value="HIGH">高</option>
-                </select>
-            </div>
-            <button id="refreshBtn" class="task-secondary-btn" type="button">刷新</button>
-            <div id="orderList" class="table-list">
-                <article class="list-row">正在加载工单</article>
+
+            <div class="task-table-wrap">
+                <table class="task-data-table work-order-table">
+                    <thead>
+                    <tr>
+                        <th>工单编号</th>
+                        <th>来源</th>
+                        <th>设施名称</th>
+                        <th>隐患类型</th>
+                        <th>隐患等级</th>
+                        <th>当前状态</th>
+                        <th>处置人员</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="orderTableBody">
+                    <tr>
+                        <td class="task-table-empty" colspan="9">正在加载工单</td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
         </section>
-    </section>
-
-    <section class="task-layout">
-        <form id="assignForm" class="panel" data-role-only="ADMIN">
-            <h2>分派工单</h2>
-            <div class="form-row">
-                <label for="assignWorkOrderId">工单 ID</label>
-                <input id="assignWorkOrderId" name="workOrderId" required>
-            </div>
-            <div class="form-row">
-                <label for="handlerId">处置人员 ID</label>
-                <input id="handlerId" name="handlerId" required>
-            </div>
-            <button class="task-primary-btn" type="submit">分派</button>
-            <p id="assignMessage" class="message"></p>
-        </form>
-
-        <form id="handleForm" class="panel" data-role-only="HANDLER" enctype="multipart/form-data">
-            <h2>提交处置结果</h2>
-            <div class="form-row">
-                <label for="handleWorkOrderId">工单 ID</label>
-                <input id="handleWorkOrderId" name="workOrderId" required>
-            </div>
-            <div class="form-row">
-                <label for="handleResult">处置说明</label>
-                <textarea id="handleResult" name="handleResult" rows="4" required></textarea>
-            </div>
-            <div class="form-row">
-                <label for="handlePhoto">整改照片</label>
-                <input id="handlePhoto" name="handlePhoto" type="file" accept="image/jpeg,image/png,image/webp">
-                <small class="field-hint">支持 JPG、PNG、WEBP，最大 10MB。</small>
-            </div>
-            <button class="task-primary-btn" type="submit">提交处置</button>
-            <p id="handleMessage" class="message"></p>
-        </form>
-    </section>
-
-    <section class="task-layout">
-        <form id="acceptanceForm" class="panel" data-role-only="ADMIN">
-            <h2>验收工单</h2>
-            <div class="form-row">
-                <label for="acceptWorkOrderId">工单 ID</label>
-                <input id="acceptWorkOrderId" name="workOrderId" required>
-            </div>
-            <div class="form-row">
-                <label for="acceptResult">验收结果</label>
-                <select id="acceptResult" name="result" required>
-                    <option value="PASS">通过并关闭</option>
-                    <option value="REJECT">驳回继续整改</option>
-                </select>
-            </div>
-            <div class="form-row">
-                <label for="acceptComment">验收意见</label>
-                <textarea id="acceptComment" name="comment" rows="3" placeholder="验收不通过时必须填写原因"></textarea>
-            </div>
-            <button class="task-primary-btn" type="submit">提交验收</button>
-            <p id="acceptMessage" class="message"></p>
-        </form>
-
-        <section class="panel">
-            <h2>工单详情</h2>
-            <div id="orderDetail" class="table-list">
-                <article class="list-row">请选择工单查看详情和流转日志</article>
-            </div>
-        </section>
-    </section>
-</main>
+    </main>
 </div>
+
+<section id="detailModal" class="task-modal" hidden>
+    <div class="task-modal-backdrop" data-close-modal></div>
+    <div class="task-modal-panel work-order-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+        <div class="task-modal-header">
+            <div>
+                <h2 id="detailModalTitle">工单详情</h2>
+                <p id="detailModalSubtitle">查看完整隐患工单信息</p>
+            </div>
+            <button class="task-icon-btn" type="button" data-close-modal>关闭</button>
+        </div>
+        <div id="detailContent" class="task-modal-form"></div>
+    </div>
+</section>
+
+<section id="logModal" class="task-modal" hidden>
+    <div class="task-modal-backdrop" data-close-modal></div>
+    <div class="task-modal-panel" role="dialog" aria-modal="true" aria-labelledby="logModalTitle">
+        <div class="task-modal-header">
+            <div>
+                <h2 id="logModalTitle">流转日志</h2>
+                <p id="logModalSubtitle">查看工单状态变化记录</p>
+            </div>
+            <button class="task-icon-btn" type="button" data-close-modal>关闭</button>
+        </div>
+        <div id="logContent" class="task-modal-form"></div>
+    </div>
+</section>
+
+<section id="manualModal" class="task-modal" hidden>
+    <div class="task-modal-backdrop" data-close-modal></div>
+    <div class="task-modal-panel" role="dialog" aria-modal="true" aria-labelledby="manualModalTitle">
+        <div class="task-modal-header">
+            <div>
+                <h2 id="manualModalTitle">手动创建工单</h2>
+                <p>从已有巡检记录补充创建隐患工单。</p>
+            </div>
+            <button class="task-icon-btn" type="button" data-close-modal>关闭</button>
+        </div>
+        <form id="manualForm" class="task-modal-form">
+            <div class="task-form-grid">
+                <label>
+                    <span>巡检记录 ID</span>
+                    <input id="recordId" name="recordId" required>
+                </label>
+                <label>
+                    <span>隐患类型</span>
+                    <select id="riskType" name="riskType" required>
+                        <option value="">正在加载...</option>
+                    </select>
+                </label>
+                <label>
+                    <span>隐患等级</span>
+                    <select id="riskLevel" name="riskLevel" required>
+                        <option value="LOW">低</option>
+                        <option value="MEDIUM">中</option>
+                        <option value="HIGH">高</option>
+                    </select>
+                </label>
+                <label class="task-form-full">
+                    <span>隐患描述</span>
+                    <textarea id="riskDescription" name="riskDescription" rows="4" required></textarea>
+                </label>
+                <label class="task-form-full">
+                    <span>整改建议</span>
+                    <textarea id="rectificationSuggestion" name="rectificationSuggestion" rows="3"></textarea>
+                </label>
+            </div>
+            <p id="manualMessage" class="task-form-message"></p>
+            <div class="task-modal-footer">
+                <button class="task-ghost-btn" type="button" data-close-modal>取消</button>
+                <button class="task-primary-btn" type="submit">创建工单</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section id="assignModal" class="task-modal" hidden>
+    <div class="task-modal-backdrop" data-close-modal></div>
+    <div class="task-modal-panel task-modal-small" role="dialog" aria-modal="true" aria-labelledby="assignModalTitle">
+        <div class="task-modal-header">
+            <div>
+                <h2 id="assignModalTitle">分派工单</h2>
+                <p>选择处置人员后工单进入处理中。</p>
+            </div>
+            <button class="task-icon-btn" type="button" data-close-modal>关闭</button>
+        </div>
+        <form id="assignForm" class="task-modal-form">
+            <input id="assignWorkOrderId" name="workOrderId" type="hidden">
+            <div class="task-form-grid">
+                <label class="task-form-full">
+                    <span>当前工单</span>
+                    <input id="assignOrderNo" readonly>
+                </label>
+                <label class="task-form-full">
+                    <span>处置人员</span>
+                    <select id="handlerId" name="handlerId" required>
+                        <option value="">正在加载处置人员...</option>
+                    </select>
+                </label>
+            </div>
+            <p id="assignMessage" class="task-form-message"></p>
+            <div class="task-modal-footer">
+                <button class="task-ghost-btn" type="button" data-close-modal>取消</button>
+                <button class="task-primary-btn" type="submit">确认分派</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section id="handleModal" class="task-modal" hidden>
+    <div class="task-modal-backdrop" data-close-modal></div>
+    <div class="task-modal-panel" role="dialog" aria-modal="true" aria-labelledby="handleModalTitle">
+        <div class="task-modal-header">
+            <div>
+                <h2 id="handleModalTitle">提交处置</h2>
+                <p>填写整改结果并上传整改照片。</p>
+            </div>
+            <button class="task-icon-btn" type="button" data-close-modal>关闭</button>
+        </div>
+        <form id="handleForm" class="task-modal-form" enctype="multipart/form-data">
+            <input id="handleWorkOrderId" name="workOrderId" type="hidden">
+            <div class="task-form-grid">
+                <label class="task-form-full">
+                    <span>当前工单</span>
+                    <input id="handleOrderNo" readonly>
+                </label>
+                <label class="task-form-full">
+                    <span>整改结果</span>
+                    <textarea id="handleResult" name="handleResult" rows="4" required></textarea>
+                </label>
+                <label class="task-form-full">
+                    <span>整改照片</span>
+                    <input id="handlePhoto" name="handlePhoto" type="file" accept="image/jpeg,image/png,image/webp">
+                    <small class="field-hint">支持 JPG、PNG、WEBP，最大 10MB。</small>
+                </label>
+            </div>
+            <p id="handleMessage" class="task-form-message"></p>
+            <div class="task-modal-footer">
+                <button class="task-ghost-btn" type="button" data-close-modal>取消</button>
+                <button class="task-primary-btn" type="submit">提交处置</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section id="acceptanceModal" class="task-modal" hidden>
+    <div class="task-modal-backdrop" data-close-modal></div>
+    <div class="task-modal-panel task-modal-small" role="dialog" aria-modal="true" aria-labelledby="acceptanceModalTitle">
+        <div class="task-modal-header">
+            <div>
+                <h2 id="acceptanceModalTitle">验收工单</h2>
+                <p>通过后关闭工单，驳回后回到处理中。</p>
+            </div>
+            <button class="task-icon-btn" type="button" data-close-modal>关闭</button>
+        </div>
+        <form id="acceptanceForm" class="task-modal-form">
+            <input id="acceptWorkOrderId" name="workOrderId" type="hidden">
+            <div class="task-form-grid">
+                <label class="task-form-full">
+                    <span>当前工单</span>
+                    <input id="acceptOrderNo" readonly>
+                </label>
+                <label class="task-form-full">
+                    <span>验收结果</span>
+                    <select id="acceptResult" name="result" required>
+                        <option value="PASS">通过</option>
+                        <option value="REJECT">驳回</option>
+                    </select>
+                </label>
+                <label class="task-form-full">
+                    <span>验收意见</span>
+                    <textarea id="acceptComment" name="comment" rows="3" placeholder="驳回时必须填写原因"></textarea>
+                </label>
+            </div>
+            <p id="acceptMessage" class="task-form-message"></p>
+            <div class="task-modal-footer">
+                <button class="task-ghost-btn" type="button" data-close-modal>取消</button>
+                <button class="task-primary-btn" type="submit">提交验收</button>
+            </div>
+        </form>
+    </div>
+</section>
+
 <script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
     WaterInspection.contextPath = contextPath;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('recordId')) {
-        document.getElementById('recordId').value = params.get('recordId');
-    }
 
-    const workOrderStatusLabels = {
+    const statusLabels = {
         PENDING_ASSIGN: '待分派',
         PROCESSING: '处理中',
         PENDING_ACCEPTANCE: '待验收',
-        CLOSED: '已关闭',
         REJECTED: '已驳回',
+        CLOSED: '已关闭',
         RETURNED_PROCESSING: '退回处理中'
     };
-
-    const riskTypeLabels = {
-        CRACK: '裂缝',
-        RUST: '锈蚀',
-        SEEPAGE: '渗漏',
-        DEFORMATION: '变形',
-        BLOCKAGE: '堵塞',
-        OTHER: '其他'
-    };
-
-    const riskLevelLabels = {
-        LOW: '低',
-        MEDIUM: '中',
-        HIGH: '高'
-    };
-
-    const sourceLabels = {
-        AI_REVIEW: 'AI 复核',
-        MANUAL: '人工识别'
+    const riskLevelLabels = {LOW: '低', MEDIUM: '中', HIGH: '高'};
+    const sourceLabels = {AI_REVIEW: 'AI 复核', MANUAL: '人工创建'};
+    const actionLabels = {
+        CREATE: '创建工单',
+        ASSIGN: '分派工单',
+        HANDLE: '提交处置',
+        ACCEPT_PASS: '验收通过',
+        ACCEPT_REJECT: '验收驳回'
     };
 
     let riskTypeCache = [];
     let currentUser = null;
+    let orderCache = new Map();
+    let detailCache = new Map();
 
     function byId(id) {
         return document.getElementById(id);
     }
 
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function labelOf(map, value) {
         return map[value] || value || '-';
+    }
+
+    function riskTypeName(value) {
+        if (!value) {
+            return '-';
+        }
+        const hit = riskTypeCache.find(function (item) {
+            return item.typeCode === value;
+        });
+        return hit ? hit.typeName : value;
+    }
+
+    function statusClass(value) {
+        return 'status-' + String(value || 'unknown').toLowerCase().replace(/_/g, '-');
+    }
+
+    function badgeHtml(value) {
+        return '<span class="task-status-badge ' + statusClass(value) + '">' + escapeHtml(labelOf(statusLabels, value)) + '</span>';
     }
 
     function setAlert(message, type) {
@@ -264,30 +399,54 @@
         byId('orderAlert').hidden = true;
     }
 
-    function statusClass(value) {
-        return 'status-' + String(value || 'unknown').toLowerCase().replace(/_/g, '-');
+    function userIdOf(user) {
+        return user && (user.userId || user.id);
     }
 
-    function escapeHtml(value) {
-        return String(value == null ? '' : value)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+    function canAssign(order) {
+        return WaterInspection.isAdmin(currentUser) && order.status === 'PENDING_ASSIGN';
     }
 
-    function badgeHtml(value) {
-        return '<span class="task-status-badge ' + statusClass(value) + '">' + escapeHtml(labelOf(workOrderStatusLabels, value)) + '</span>';
+    function canAccept(order) {
+        return WaterInspection.isAdmin(currentUser) && order.status === 'PENDING_ACCEPTANCE';
     }
 
-    function validateImage(file, messageElement) {
-        const error = WaterInspection.validateImageFile(file, 10);
-        if (error) {
-            messageElement.textContent = error;
-            return false;
+    function canHandle(order) {
+        return WaterInspection.isHandler(currentUser)
+            && order.status === 'PROCESSING'
+            && String(order.handlerId || '') === String(userIdOf(currentUser) || '');
+    }
+
+    function openModal(id) {
+        byId(id).hidden = false;
+    }
+
+    function closeModal(modal) {
+        modal.hidden = true;
+        const form = modal.querySelector('form');
+        if (form) {
+            form.reset();
         }
-        return true;
+        Array.prototype.forEach.call(modal.querySelectorAll('.task-form-message'), function (message) {
+            message.textContent = '';
+        });
+    }
+
+    async function getJson(url) {
+        const response = await fetch(contextPath + url);
+        return WaterInspection.parseJsonResponse(response);
+    }
+
+    async function postForm(url, form, multipart) {
+        const options = {method: 'POST'};
+        if (multipart) {
+            options.body = new FormData(form);
+        } else {
+            options.headers = {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'};
+            options.body = new URLSearchParams(new FormData(form));
+        }
+        const response = await fetch(contextPath + url, options);
+        return WaterInspection.parseJsonResponse(response);
     }
 
     async function withSubmitLock(form, messageElement, action) {
@@ -304,7 +463,6 @@
             await action();
         } catch (error) {
             messageElement.textContent = '提交失败：网络或服务异常';
-            setAlert('提交失败：网络或服务异常。', 'error');
         } finally {
             if (submitButton) {
                 submitButton.disabled = false;
@@ -313,35 +471,10 @@
         }
     }
 
-    async function postForm(url, form, multipart) {
-        const options = {method: 'POST'};
-        if (multipart) {
-            options.body = new FormData(form);
-        } else {
-            options.headers = {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'};
-            options.body = new URLSearchParams(new FormData(form));
-        }
-        const response = await fetch(contextPath + url, options);
-        return WaterInspection.parseJsonResponse(response);
-    }
-
-    async function getJson(url) {
-        const response = await fetch(contextPath + url);
-        return WaterInspection.parseJsonResponse(response);
-    }
-
-    function riskTypeName(riskType) {
-        return riskType.typeName || riskTypeLabels[riskType.typeCode] || riskType.typeCode || '-';
-    }
-
     function setRiskTypeControlsDisabled(message) {
         ['riskType', 'riskTypeFilter'].forEach(function (id) {
             const select = byId(id);
-            select.innerHTML = '';
-            const option = document.createElement('option');
-            option.value = '';
-            option.textContent = message;
-            select.appendChild(option);
+            select.innerHTML = '<option value="">' + escapeHtml(message) + '</option>';
             select.disabled = true;
         });
     }
@@ -349,51 +482,40 @@
     function renderRiskTypeControls() {
         const manualSelect = byId('riskType');
         const filterSelect = byId('riskTypeFilter');
-        manualSelect.innerHTML = '';
+        manualSelect.innerHTML = '<option value="">请选择隐患类型</option>';
         filterSelect.innerHTML = '<option value="">全部</option>';
         riskTypeCache.forEach(function (riskType) {
             const manualOption = document.createElement('option');
             manualOption.value = riskType.typeCode;
-            manualOption.textContent = riskTypeName(riskType);
+            manualOption.textContent = riskType.typeName || riskType.typeCode;
             manualSelect.appendChild(manualOption);
 
             const filterOption = document.createElement('option');
             filterOption.value = riskType.typeCode;
-            filterOption.textContent = riskTypeName(riskType);
+            filterOption.textContent = riskType.typeName || riskType.typeCode;
             filterSelect.appendChild(filterOption);
         });
         manualSelect.disabled = riskTypeCache.length === 0;
-        filterSelect.disabled = riskTypeCache.length === 0;
+        filterSelect.disabled = false;
     }
 
     async function loadRiskTypes() {
-        setRiskTypeControlsDisabled('正在加载隐患类型...');
-        let result;
+        setRiskTypeControlsDisabled('正在加载...');
         try {
-            const response = await fetch(contextPath + '/api/risk-types?enabled=1');
-            result = await WaterInspection.parseJsonResponse(response);
+            const result = await getJson('/api/risk-types?enabled=1');
+            if (result.code !== 200 || !result.data) {
+                riskTypeCache = [];
+                setRiskTypeControlsDisabled('加载失败');
+                setAlert(result.message || '隐患类型加载失败', 'error');
+                return;
+            }
+            riskTypeCache = Array.isArray(result.data.records) ? result.data.records : [];
+            renderRiskTypeControls();
         } catch (error) {
             riskTypeCache = [];
-            setRiskTypeControlsDisabled('隐患类型加载失败');
-            setAlert('隐患类型加载失败：网络或服务异常。', 'error');
-            return;
+            setRiskTypeControlsDisabled('加载失败');
+            setAlert('隐患类型加载失败：网络或服务异常', 'error');
         }
-        if (result.code !== 200 || !result.data) {
-            riskTypeCache = [];
-            setRiskTypeControlsDisabled('隐患类型加载失败');
-            setAlert(result.message || '隐患类型加载失败，请刷新后重试。', 'error');
-            return;
-        }
-        riskTypeCache = Array.isArray(result.data.records) ? result.data.records : [];
-        riskTypeCache.forEach(function (riskType) {
-            riskTypeLabels[riskType.typeCode] = riskTypeName(riskType);
-        });
-        if (riskTypeCache.length === 0) {
-            setRiskTypeControlsDisabled('暂无可用隐患类型');
-            setAlert('暂无可用隐患类型，手动创建工单暂不可提交。', 'info');
-            return;
-        }
-        renderRiskTypeControls();
     }
 
     async function loadCurrentUser() {
@@ -403,111 +525,252 @@
             WaterInspection.applyRoleVisibility(currentUser);
             return;
         }
-        setAlert(result.message || '登录状态读取失败，请重新登录。', 'error');
+        WaterInspection.showForbiddenPage(result.message || '登录状态读取失败，请重新登录。');
     }
 
-    function renderOrder(order) {
-        return ''
-            + '<article class="list-row">'
-            + '<strong>' + escapeHtml(order.orderNo || '未编号') + ' / ID ' + escapeHtml(order.id || '-') + '</strong>'
-            + '<span>' + escapeHtml(order.facilityName || '-') + ' / ' + escapeHtml(labelOf(riskTypeLabels, order.riskType)) + ' / ' + escapeHtml(labelOf(riskLevelLabels, order.riskLevel)) + '</span>'
-            + '<span>来源：' + escapeHtml(labelOf(sourceLabels, order.source)) + '</span>'
-            + badgeHtml(order.status)
-            + '<span>处置人：' + escapeHtml(order.handlerName || '-') + '</span>'
-            + '<button class="task-link-btn" type="button" onclick="loadDetail(' + (Number(order.id) || 0) + ')">详情</button>'
-            + '</article>';
+    function buildOrderParams() {
+        const params = new URLSearchParams();
+        params.set('pageSize', '50');
+        ['orderNo', 'status', 'source', 'riskType', 'riskLevel'].forEach(function (key) {
+            const value = byId(key + 'Filter').value.trim();
+            if (value) {
+                params.set(key, value);
+            }
+        });
+        return params;
+    }
+
+    function renderActions(order) {
+        const actions = [
+            '<button class="task-link-btn" type="button" data-action="detail" data-id="' + order.id + '">详情</button>',
+            '<button class="task-link-btn" type="button" data-action="logs" data-id="' + order.id + '">日志</button>'
+        ];
+        if (canAssign(order)) {
+            actions.push('<button class="task-link-btn" type="button" data-action="assign" data-id="' + order.id + '">分派</button>');
+        }
+        if (canHandle(order)) {
+            actions.push('<button class="task-link-btn" type="button" data-action="handle" data-id="' + order.id + '">提交处置</button>');
+        }
+        if (canAccept(order)) {
+            actions.push('<button class="task-link-btn" type="button" data-action="acceptance" data-id="' + order.id + '">验收</button>');
+        }
+        return '<div class="task-row-actions work-order-row-actions">' + actions.join('') + '</div>';
+    }
+
+    function renderOrderRow(order) {
+        return '<tr>'
+            + '<td><strong>' + escapeHtml(order.orderNo || '未编号') + '</strong><span>ID ' + escapeHtml(order.id || '-') + '</span></td>'
+            + '<td>' + escapeHtml(labelOf(sourceLabels, order.source)) + '</td>'
+            + '<td>' + escapeHtml(order.facilityName || '-') + '</td>'
+            + '<td>' + escapeHtml(riskTypeName(order.riskType)) + '</td>'
+            + '<td>' + escapeHtml(labelOf(riskLevelLabels, order.riskLevel)) + '</td>'
+            + '<td>' + badgeHtml(order.status) + '</td>'
+            + '<td>' + escapeHtml(order.handlerName || '-') + '</td>'
+            + '<td>' + escapeHtml(order.createdAt || '-') + '</td>'
+            + '<td>' + renderActions(order) + '</td>'
+            + '</tr>';
     }
 
     async function loadOrders() {
-        const params = new URLSearchParams();
-        params.set('pageSize', '20');
-        const status = document.getElementById('statusFilter').value;
-        const source = document.getElementById('sourceFilter').value;
-        const riskType = document.getElementById('riskTypeFilter').value;
-        const riskLevel = document.getElementById('riskLevelFilter').value;
-        if (status) {
-            params.set('status', status);
-        }
-        if (source) {
-            params.set('source', source);
-        }
-        if (riskType) {
-            params.set('riskType', riskType);
-        }
-        if (riskLevel) {
-            params.set('riskLevel', riskLevel);
-        }
         clearAlert();
-        const orderList = byId('orderList');
-        orderList.innerHTML = '<article class="list-row">正在加载工单</article>';
+        const tableBody = byId('orderTableBody');
+        tableBody.innerHTML = '<tr><td class="task-table-empty" colspan="9">正在加载工单</td></tr>';
         let result;
         try {
-            const response = await fetch(contextPath + '/api/work-orders?' + params.toString());
-            result = await WaterInspection.parseJsonResponse(response);
+            result = await getJson('/api/work-orders?' + buildOrderParams().toString());
         } catch (error) {
-            orderList.innerHTML = '<article class="list-row">工单加载失败：网络或服务异常</article>';
-            setAlert('工单加载失败：网络或服务异常。', 'error');
+            tableBody.innerHTML = '<tr><td class="task-table-empty" colspan="9">工单加载失败：网络或服务异常</td></tr>';
+            setAlert('工单加载失败：网络或服务异常', 'error');
             return;
         }
         if (result.code !== 200 || !result.data) {
-            orderList.innerHTML = '<article class="list-row">工单加载失败：' + escapeHtml(result.message || '请检查登录状态或当前用户权限') + '</article>';
-            setAlert(result.message || '工单加载失败，请检查登录状态或当前用户权限。', 'error');
+            tableBody.innerHTML = '<tr><td class="task-table-empty" colspan="9">工单加载失败：' + escapeHtml(result.message || '请检查登录状态或权限') + '</td></tr>';
+            setAlert(result.message || '工单加载失败，请检查登录状态或权限。', 'error');
             return;
         }
-        const records = result.data && Array.isArray(result.data.records) ? result.data.records : [];
-        orderList.innerHTML = records.map(renderOrder).join('') || '<article class="list-row">暂无工单</article>';
+        const records = Array.isArray(result.data.records) ? result.data.records : [];
+        orderCache = new Map(records.map(function (order) {
+            return [String(order.id), order];
+        }));
+        tableBody.innerHTML = records.map(renderOrderRow).join('') || '<tr><td class="task-table-empty" colspan="9">暂无工单</td></tr>';
     }
 
-    async function loadDetail(workOrderId) {
-        const detail = byId('orderDetail');
-        detail.innerHTML = '<article class="list-row">正在加载工单详情</article>';
-        let result;
-        try {
-            const response = await fetch(contextPath + '/api/work-orders/detail?workOrderId=' + encodeURIComponent(workOrderId));
-            result = await WaterInspection.parseJsonResponse(response);
-        } catch (error) {
-            detail.innerHTML = '<article class="list-row">详情加载失败：网络或服务异常</article>';
-            setAlert('详情加载失败：网络或服务异常。', 'error');
-            return;
+    async function fetchDetail(workOrderId) {
+        const key = String(workOrderId);
+        if (detailCache.has(key)) {
+            return detailCache.get(key);
         }
+        const result = await getJson('/api/work-orders/detail?workOrderId=' + encodeURIComponent(workOrderId));
         if (result.code !== 200 || !result.data) {
-            detail.innerHTML = '<article class="list-row">详情加载失败：' + escapeHtml(result.message || '请确认当前用户是否有权限查看该工单') + '</article>';
-            setAlert(result.message || '详情加载失败，请确认当前用户是否有权限查看该工单。', 'error');
+            throw new Error(result.message || '详情加载失败');
+        }
+        detailCache.set(key, result.data);
+        return result.data;
+    }
+
+    function fieldHtml(label, value) {
+        return '<div><span>' + escapeHtml(label) + '</span><strong>' + escapeHtml(value || '-') + '</strong></div>';
+    }
+
+    function linkHtml(label, path) {
+        if (!path) {
+            return fieldHtml(label, '-');
+        }
+        return '<div><span>' + escapeHtml(label) + '</span><strong><a href="' + contextPath + escapeHtml(path) + '" target="_blank" rel="noopener">查看图片</a></strong></div>';
+    }
+
+    async function openDetail(workOrderId) {
+        byId('detailContent').innerHTML = '<div class="work-order-empty">正在加载工单详情</div>';
+        openModal('detailModal');
+        try {
+            const order = await fetchDetail(workOrderId);
+            byId('detailModalSubtitle').textContent = order.orderNo || '工单详情';
+            byId('detailContent').innerHTML = '<div class="work-order-detail-grid">'
+                + fieldHtml('工单编号', order.orderNo)
+                + fieldHtml('工单来源', labelOf(sourceLabels, order.source))
+                + fieldHtml('来源巡检记录 ID', order.recordId)
+                + fieldHtml('AI 结果 ID', order.aiResultId)
+                + fieldHtml('任务编号', order.taskNo || order.taskId)
+                + fieldHtml('设施名称', order.facilityName)
+                + fieldHtml('隐患类型', riskTypeName(order.riskType))
+                + fieldHtml('隐患等级', labelOf(riskLevelLabels, order.riskLevel))
+                + fieldHtml('当前状态', labelOf(statusLabels, order.status))
+                + fieldHtml('创建人', order.manualCreatorName)
+                + fieldHtml('确认人', order.confirmUserName)
+                + fieldHtml('处置人员', order.handlerName)
+                + fieldHtml('创建时间', order.createdAt)
+                + fieldHtml('关闭时间', order.closedAt)
+                + fieldHtml('隐患描述', order.riskDescription)
+                + fieldHtml('整改建议', order.rectificationSuggestion)
+                + fieldHtml('处置结果', order.handleResult)
+                + fieldHtml('验收意见', order.acceptanceResult)
+                + linkHtml('巡检照片链接', order.recordPhotoPath)
+                + linkHtml('整改照片链接', order.handlePhotoPath)
+                + '</div>';
+        } catch (error) {
+            byId('detailContent').innerHTML = '<div class="work-order-empty">详情加载失败：' + escapeHtml(error.message) + '</div>';
+        }
+    }
+
+    function renderLogs(logs) {
+        if (!logs || logs.length === 0) {
+            return '<div class="work-order-empty">暂无流转日志</div>';
+        }
+        return '<div class="work-order-log-list">' + logs.map(function (log) {
+            return '<article>'
+                + '<div><strong>' + escapeHtml(labelOf(actionLabels, log.action)) + '</strong><span>' + escapeHtml(log.createdAt || '-') + '</span></div>'
+                + '<p>' + escapeHtml(labelOf(statusLabels, log.fromStatus)) + ' → ' + escapeHtml(labelOf(statusLabels, log.toStatus)) + '</p>'
+                + '<p>操作人：' + escapeHtml(log.operatorName || '系统') + '</p>'
+                + '<p>备注：' + escapeHtml(log.comment || '-') + '</p>'
+                + '</article>';
+        }).join('') + '</div>';
+    }
+
+    async function openLogs(workOrderId) {
+        byId('logContent').innerHTML = '<div class="work-order-empty">正在加载流转日志</div>';
+        openModal('logModal');
+        try {
+            const order = await fetchDetail(workOrderId);
+            byId('logModalSubtitle').textContent = order.orderNo || '流转日志';
+            byId('logContent').innerHTML = renderLogs(order.logs || []);
+        } catch (error) {
+            byId('logContent').innerHTML = '<div class="work-order-empty">日志加载失败：' + escapeHtml(error.message) + '</div>';
+        }
+    }
+
+    async function loadHandlers() {
+        const select = byId('handlerId');
+        select.innerHTML = '<option value="">正在加载处置人员...</option>';
+        select.disabled = true;
+        try {
+            const result = await getJson('/api/users?role=HANDLER&status=ENABLED&pageSize=100');
+            if (result.code !== 200 || !result.data) {
+                select.innerHTML = '<option value="">处置人员加载失败</option>';
+                byId('assignMessage').textContent = result.message || '处置人员加载失败';
+                return;
+            }
+            const users = Array.isArray(result.data.records) ? result.data.records : [];
+            select.innerHTML = '<option value="">请选择处置人员</option>' + users.map(function (user) {
+                return '<option value="' + escapeHtml(user.id) + '">' + escapeHtml(user.realName || user.username || ('用户 ' + user.id)) + '</option>';
+            }).join('');
+            select.disabled = users.length === 0;
+            if (users.length === 0) {
+                byId('assignMessage').textContent = '暂无可用处置人员';
+            }
+        } catch (error) {
+            select.innerHTML = '<option value="">处置人员加载失败</option>';
+            byId('assignMessage').textContent = '处置人员加载失败：网络或服务异常';
+        }
+    }
+
+    async function openAssign(workOrderId) {
+        const order = orderCache.get(String(workOrderId));
+        byId('assignWorkOrderId').value = order.id || '';
+        byId('assignOrderNo').value = order.orderNo || ('ID ' + order.id);
+        byId('assignMessage').textContent = '';
+        openModal('assignModal');
+        await loadHandlers();
+    }
+
+    function openHandle(workOrderId) {
+        const order = orderCache.get(String(workOrderId));
+        byId('handleWorkOrderId').value = order.id || '';
+        byId('handleOrderNo').value = order.orderNo || ('ID ' + order.id);
+        byId('handleMessage').textContent = '';
+        openModal('handleModal');
+    }
+
+    function openAcceptance(workOrderId) {
+        const order = orderCache.get(String(workOrderId));
+        byId('acceptWorkOrderId').value = order.id || '';
+        byId('acceptOrderNo').value = order.orderNo || ('ID ' + order.id);
+        byId('acceptMessage').textContent = '';
+        openModal('acceptanceModal');
+    }
+
+    function invalidateDetails() {
+        detailCache = new Map();
+    }
+
+    function handleSubmitSuccess(modalId, message) {
+        setAlert(message, 'success');
+        closeModal(byId(modalId));
+        invalidateDetails();
+        return loadOrders();
+    }
+
+    document.addEventListener('click', async function (event) {
+        const closeTrigger = event.target.closest('[data-close-modal]');
+        if (closeTrigger) {
+            const modal = closeTrigger.closest('.task-modal');
+            if (modal) {
+                closeModal(modal);
+            }
             return;
         }
-        const order = result.data;
-        byId('assignWorkOrderId').value = order.id || '';
-        byId('handleWorkOrderId').value = order.id || '';
-        byId('acceptWorkOrderId').value = order.id || '';
-        const logs = (order.logs || []).map(function (log) {
-            return ''
-                + '<article class="list-row">'
-                + '<strong>' + escapeHtml(log.action || '状态流转') + '</strong>'
-                + '<span>' + escapeHtml(labelOf(workOrderStatusLabels, log.fromStatus)) + ' -> ' + escapeHtml(labelOf(workOrderStatusLabels, log.toStatus)) + '</span>'
-                + '<span>' + escapeHtml(log.operatorName || '系统') + ' / ' + escapeHtml(log.createdAt || '') + '</span>'
-                + '<span>' + escapeHtml(log.comment || '') + '</span>'
-                + '</article>';
-        }).join('');
-        const recordPhotoLink = order.recordPhotoPath
-            ? '<a href="' + contextPath + escapeHtml(order.recordPhotoPath) + '" target="_blank" rel="noopener">查看巡检照片</a>'
-            : '';
-        const handlePhotoLink = order.handlePhotoPath
-            ? '<a href="' + contextPath + escapeHtml(order.handlePhotoPath) + '" target="_blank" rel="noopener">查看整改照片</a>'
-            : '';
-        detail.innerHTML = ''
-            + '<article class="list-row">'
-            + '<strong>' + escapeHtml(order.orderNo || '未编号') + '</strong>'
-            + badgeHtml(order.status)
-            + '<span>' + escapeHtml(order.riskDescription || '暂无隐患描述') + '</span>'
-            + '<span>整改建议：' + escapeHtml(order.rectificationSuggestion || '-') + '</span>'
-            + '<span>处置结果：' + escapeHtml(order.handleResult || '-') + '</span>'
-            + '<span>验收意见：' + escapeHtml(order.acceptanceResult || '-') + '</span>'
-            + recordPhotoLink
-            + handlePhotoLink
-            + '</article>'
-            + '<h3>流转日志</h3>'
-            + (logs || '<article class="list-row">暂无日志</article>');
-    }
+        const actionButton = event.target.closest('[data-action]');
+        if (!actionButton) {
+            return;
+        }
+        const id = actionButton.getAttribute('data-id');
+        const action = actionButton.getAttribute('data-action');
+        if (action === 'detail') {
+            await openDetail(id);
+        } else if (action === 'logs') {
+            await openLogs(id);
+        } else if (action === 'assign') {
+            await openAssign(id);
+        } else if (action === 'handle') {
+            openHandle(id);
+        } else if (action === 'acceptance') {
+            openAcceptance(id);
+        }
+    });
+
+    byId('openManualBtn').addEventListener('click', function () {
+        byId('manualMessage').textContent = '';
+        openModal('manualModal');
+    });
 
     byId('manualForm').addEventListener('submit', async function (event) {
         event.preventDefault();
@@ -516,11 +779,10 @@
         message.textContent = '';
         await withSubmitLock(form, message, async function () {
             const result = await postForm('/api/work-orders/manual-create', form, false);
-            message.textContent = result.message || (result.code === 200 ? '工单创建成功' : '工单创建失败');
+            const text = result.message || (result.code === 200 ? '工单创建成功' : '工单创建失败');
+            message.textContent = text;
             if (result.code === 200) {
-                form.reset();
-                setAlert(message.textContent, 'success');
-                await loadOrders();
+                await handleSubmitSuccess('manualModal', text);
             }
         });
     });
@@ -532,11 +794,10 @@
         message.textContent = '';
         await withSubmitLock(form, message, async function () {
             const result = await postForm('/api/work-orders/assign', form, false);
-            message.textContent = result.message || (result.code === 200 ? '工单分派成功' : '工单分派失败');
+            const text = result.message || (result.code === 200 ? '工单分派成功' : '工单分派失败');
+            message.textContent = text;
             if (result.code === 200) {
-                setAlert(message.textContent, 'success');
-                await loadOrders();
-                await loadDetail(result.data.id);
+                await handleSubmitSuccess('assignModal', text);
             }
         });
     });
@@ -546,16 +807,17 @@
         const form = event.target;
         const message = byId('handleMessage');
         message.textContent = '';
-        if (!validateImage(byId('handlePhoto').files[0], message)) {
+        const imageError = WaterInspection.validateImageFile(byId('handlePhoto').files[0], 10);
+        if (imageError) {
+            message.textContent = imageError;
             return;
         }
         await withSubmitLock(form, message, async function () {
             const result = await postForm('/api/work-orders/handle', form, true);
-            message.textContent = result.message || (result.code === 200 ? '处置结果已提交' : '处置提交失败');
+            const text = result.message || (result.code === 200 ? '处置结果已提交' : '处置提交失败');
+            message.textContent = text;
             if (result.code === 200) {
-                setAlert(message.textContent, 'success');
-                await loadOrders();
-                await loadDetail(result.data.id);
+                await handleSubmitSuccess('handleModal', text);
             }
         });
     });
@@ -566,28 +828,43 @@
         const message = byId('acceptMessage');
         message.textContent = '';
         if (byId('acceptResult').value === 'REJECT' && !byId('acceptComment').value.trim()) {
-            message.textContent = '验收不通过时必须填写原因';
+            message.textContent = '驳回时必须填写验收意见';
             return;
         }
         await withSubmitLock(form, message, async function () {
             const result = await postForm('/api/work-orders/acceptance', form, false);
-            message.textContent = result.message || (result.code === 200 ? '验收结果已提交' : '验收提交失败');
+            const text = result.message || (result.code === 200 ? '验收结果已提交' : '验收提交失败');
+            message.textContent = text;
             if (result.code === 200) {
-                setAlert(message.textContent, 'success');
-                await loadOrders();
-                await loadDetail(result.data.id);
+                await handleSubmitSuccess('acceptanceModal', text);
             }
         });
     });
 
-    byId('refreshBtn').addEventListener('click', loadOrders);
-    byId('statusFilter').addEventListener('change', loadOrders);
-    byId('sourceFilter').addEventListener('change', loadOrders);
-    byId('riskTypeFilter').addEventListener('change', loadOrders);
-    byId('riskLevelFilter').addEventListener('change', loadOrders);
-    loadCurrentUser().then(function () {
-        loadRiskTypes();
+    byId('refreshBtn').addEventListener('click', function () {
+        invalidateDetails();
         loadOrders();
+    });
+    byId('searchBtn').addEventListener('click', loadOrders);
+    ['statusFilter', 'sourceFilter', 'riskTypeFilter', 'riskLevelFilter'].forEach(function (id) {
+        byId(id).addEventListener('change', loadOrders);
+    });
+    byId('orderNoFilter').addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            loadOrders();
+        }
+    });
+
+    const initialRecordId = new URLSearchParams(window.location.search).get('recordId');
+    if (initialRecordId) {
+        byId('recordId').value = initialRecordId;
+    }
+
+    loadCurrentUser().then(function () {
+        return loadRiskTypes();
+    }).then(function () {
+        return loadOrders();
     });
 </script>
 </body>
