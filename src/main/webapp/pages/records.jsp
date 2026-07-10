@@ -216,12 +216,7 @@
                     <label>
                         <span>隐患类型</span>
                         <select id="reviewRiskType" name="riskType">
-                            <option value="CRACK">裂缝</option>
-                            <option value="RUST">锈蚀</option>
-                            <option value="SEEPAGE">渗漏</option>
-                            <option value="DEFORMATION">变形</option>
-                            <option value="BLOCKAGE">堵塞</option>
-                            <option value="OTHER">其他</option>
+                            <option value="">正在加载隐患类型...</option>
                         </select>
                     </label>
                     <label>
@@ -257,12 +252,7 @@
                     <label>
                         <span>隐患类型</span>
                         <select id="manualRiskType" name="riskType" required>
-                            <option value="CRACK">裂缝</option>
-                            <option value="RUST">锈蚀</option>
-                            <option value="SEEPAGE">渗漏</option>
-                            <option value="DEFORMATION">变形</option>
-                            <option value="BLOCKAGE">堵塞</option>
-                            <option value="OTHER">其他</option>
+                            <option value="">正在加载隐患类型...</option>
                         </select>
                     </label>
                     <label>
@@ -322,6 +312,7 @@
 
     let recordCache = [];
     let aiStatusCache = {};
+    let riskTypeCache = [];
     let currentRecordId = '';
 
     function byId(id) {
@@ -371,6 +362,58 @@
             method: 'POST',
             headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
             body: new URLSearchParams(data)
+        });
+    }
+
+    function riskTypeName(riskType) {
+        return riskType.typeName || riskLabels[riskType.typeCode] || riskType.typeCode || '-';
+    }
+
+    function setRiskTypeSelectsDisabled(message) {
+        ['reviewRiskType', 'manualRiskType'].forEach(function (id) {
+            const select = byId(id);
+            select.innerHTML = '';
+            const option = document.createElement('option');
+            option.value = '';
+            option.textContent = message;
+            select.appendChild(option);
+            select.disabled = true;
+        });
+    }
+
+    function renderRiskTypeSelects() {
+        ['reviewRiskType', 'manualRiskType'].forEach(function (id) {
+            const select = byId(id);
+            select.innerHTML = '';
+            riskTypeCache.forEach(function (riskType) {
+                const option = document.createElement('option');
+                option.value = riskType.typeCode;
+                option.textContent = riskTypeName(riskType);
+                select.appendChild(option);
+            });
+            select.disabled = riskTypeCache.length === 0;
+        });
+    }
+
+    function loadRiskTypes() {
+        setRiskTypeSelectsDisabled('正在加载隐患类型...');
+        return requestJson('/api/risk-types?enabled=1').then(function (result) {
+            if (result.code !== 200 || !result.data) {
+                riskTypeCache = [];
+                setRiskTypeSelectsDisabled('隐患类型加载失败');
+                setAlert(result.message || '隐患类型加载失败，请刷新后重试', 'error');
+                return;
+            }
+            riskTypeCache = Array.isArray(result.data.records) ? result.data.records : [];
+            riskTypeCache.forEach(function (riskType) {
+                riskLabels[riskType.typeCode] = riskTypeName(riskType);
+            });
+            if (riskTypeCache.length === 0) {
+                setRiskTypeSelectsDisabled('暂无可用隐患类型');
+                setAlert('暂无可用隐患类型，AI 复核建单和手动建单暂不可提交', 'info');
+                return;
+            }
+            renderRiskTypeSelects();
         });
     }
 
@@ -596,7 +639,7 @@
 
     function renderAiDetail(result, record) {
         byId('reviewAiResultId').value = result.id || '';
-        byId('reviewRiskType').value = result.riskType && result.riskType !== 'NORMAL' ? result.riskType : 'OTHER';
+        byId('reviewRiskType').value = result.riskType && result.riskType !== 'NORMAL' ? result.riskType : '';
         byId('manualDescription').value = result.description || '';
         updateAiStatus(record.id, result.reviewStatus || 'PENDING_REVIEW');
 
@@ -819,6 +862,7 @@
     });
 
     loadCurrentUser();
+    loadRiskTypes();
     loadRecords();
 </script>
 </body>

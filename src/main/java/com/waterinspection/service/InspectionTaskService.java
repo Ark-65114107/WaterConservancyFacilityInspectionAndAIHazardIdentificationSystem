@@ -1,10 +1,12 @@
 package com.waterinspection.service;
 
 import com.waterinspection.common.PageResult;
+import com.waterinspection.dao.InspectionLocationDao;
 import com.waterinspection.dao.InspectionTaskDao;
 import com.waterinspection.db.JdbcUtils;
 import com.waterinspection.dto.TaskQuery;
 import com.waterinspection.dto.UserSession;
+import com.waterinspection.model.InspectionLocation;
 import com.waterinspection.model.InspectionTask;
 import com.waterinspection.util.TaskNoGenerator;
 
@@ -13,9 +15,11 @@ import java.util.List;
 
 public class InspectionTaskService {
     private final InspectionTaskDao taskDao = new InspectionTaskDao();
+    private final InspectionLocationDao locationDao = new InspectionLocationDao();
 
     public InspectionTask createTask(
             UserSession operator,
+            Long locationId,
             String facilityName,
             String facilityType,
             String location,
@@ -29,6 +33,7 @@ public class InspectionTaskService {
         }
         InspectionTask task = new InspectionTask();
         task.setTaskNo(TaskNoGenerator.generate());
+        task.setLocationId(locationId);
         task.setFacilityName(facilityName);
         task.setFacilityType(facilityType);
         task.setLocation(location);
@@ -38,7 +43,18 @@ public class InspectionTaskService {
         task.setStatus(inspectorId == null ? "PENDING_ASSIGN" : "PENDING_ACCEPT");
         task.setDeadline(deadline);
 
-        long id = JdbcUtils.transaction(connection -> taskDao.insert(connection, task));
+        long id = JdbcUtils.transaction(connection -> {
+            if (locationId != null) {
+                InspectionLocation selectedLocation = locationDao.findById(connection, locationId);
+                if (selectedLocation == null || !Boolean.TRUE.equals(selectedLocation.getEnabled())) {
+                    throw new IllegalArgumentException("巡检地点不存在或已停用");
+                }
+                task.setFacilityName(selectedLocation.getFacilityName());
+                task.setFacilityType(selectedLocation.getFacilityType());
+                task.setLocation(selectedLocation.getAddress());
+            }
+            return taskDao.insert(connection, task);
+        });
         return getTask(operator, id);
     }
 

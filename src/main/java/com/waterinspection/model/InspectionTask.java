@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 public class InspectionTask {
     private Long id;
     private String taskNo;
+    private Long locationId;
     private String facilityName;
     private String facilityType;
     private String location;
@@ -33,6 +34,14 @@ public class InspectionTask {
 
     public void setTaskNo(String taskNo) {
         this.taskNo = taskNo;
+    }
+
+    public Long getLocationId() {
+        return locationId;
+    }
+
+    public void setLocationId(Long locationId) {
+        this.locationId = locationId;
     }
 
     public String getFacilityName() {

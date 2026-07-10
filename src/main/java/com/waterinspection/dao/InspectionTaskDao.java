@@ -15,12 +15,13 @@ import java.util.List;
 public class InspectionTaskDao extends BaseDao {
     public long insert(Connection connection, InspectionTask task) {
         String sql = "INSERT INTO inspection_task "
-                + "(task_no, facility_name, facility_type, location, description, creator_id, inspector_id, status, deadline) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "(task_no, location_id, facility_name, facility_type, location, description, creator_id, inspector_id, status, deadline) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         return insertAndReturnId(
                 connection,
                 sql,
                 task.getTaskNo(),
+                task.getLocationId(),
                 task.getFacilityName(),
                 task.getFacilityType(),
                 task.getLocation(),
@@ -85,7 +86,7 @@ public class InspectionTaskDao extends BaseDao {
     }
 
     private String baseSelect() {
-        return "SELECT t.id, t.task_no, t.facility_name, t.facility_type, t.location, t.description, "
+        return "SELECT t.id, t.task_no, t.location_id, t.facility_name, t.facility_type, t.location, t.description, "
                 + "t.creator_id, t.inspector_id, u.real_name AS inspector_name, t.status, t.deadline, "
                 + "t.check_in_time, t.check_in_location, t.created_at, t.updated_at "
                 + "FROM inspection_task t LEFT JOIN sys_user u ON t.inspector_id = u.id";
@@ -119,6 +120,8 @@ public class InspectionTaskDao extends BaseDao {
         InspectionTask task = new InspectionTask();
         task.setId(resultSet.getLong("id"));
         task.setTaskNo(resultSet.getString("task_no"));
+        long locationId = resultSet.getLong("location_id");
+        task.setLocationId(resultSet.wasNull() ? null : locationId);
         task.setFacilityName(resultSet.getString("facility_name"));
         task.setFacilityType(resultSet.getString("facility_type"));
         task.setLocation(resultSet.getString("location"));

@@ -70,13 +70,14 @@ public class TaskServlet extends BaseServlet {
     }
 
     private void create(HttpServletRequest request, HttpServletResponse response, UserSession user) throws IOException {
-        String facilityName = ParamUtils.requireString(request, "facilityName");
-        String facilityType = ParamUtils.requireString(request, "facilityType");
-        String location = ParamUtils.requireString(request, "location");
+        Long locationId = ParamUtils.getLong(request, "locationId");
+        String facilityName = locationId == null ? ParamUtils.requireString(request, "facilityName") : ParamUtils.getString(request, "facilityName");
+        String facilityType = locationId == null ? ParamUtils.requireString(request, "facilityType") : ParamUtils.getString(request, "facilityType");
+        String location = locationId == null ? ParamUtils.requireString(request, "location") : ParamUtils.getString(request, "location");
         String description = ParamUtils.getString(request, "description");
         Long inspectorId = ParamUtils.getLong(request, "inspectorId");
         LocalDateTime deadline = TimeUtils.parseDateTime(ParamUtils.requireString(request, "deadline"));
-        InspectionTask task = taskService.createTask(user, facilityName, facilityType, location, description, inspectorId, deadline);
+        InspectionTask task = taskService.createTask(user, locationId, facilityName, facilityType, location, description, inspectorId, deadline);
         writeJson(response, ApiResponse.success("任务创建成功", task));
     }
 

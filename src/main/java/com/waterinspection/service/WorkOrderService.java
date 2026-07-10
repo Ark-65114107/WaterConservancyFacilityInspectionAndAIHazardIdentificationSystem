@@ -3,6 +3,7 @@ package com.waterinspection.service;
 import com.waterinspection.common.PageResult;
 import com.waterinspection.dao.AiRecognitionResultDao;
 import com.waterinspection.dao.InspectionRecordDao;
+import com.waterinspection.dao.RiskTypeDao;
 import com.waterinspection.dao.RiskWorkOrderDao;
 import com.waterinspection.dao.UserDao;
 import com.waterinspection.dao.WorkOrderLogDao;
@@ -11,6 +12,7 @@ import com.waterinspection.dto.UserSession;
 import com.waterinspection.dto.WorkOrderQuery;
 import com.waterinspection.model.AiRecognitionResult;
 import com.waterinspection.model.InspectionRecord;
+import com.waterinspection.model.RiskType;
 import com.waterinspection.model.RiskWorkOrder;
 import com.waterinspection.model.User;
 import com.waterinspection.model.WorkOrderLog;
@@ -24,9 +26,6 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class WorkOrderService {
-    private static final Set<String> RISK_TYPES = Set.of(
-            "CRACK", "RUST", "SEEPAGE", "DEFORMATION", "BLOCKAGE", "NORMAL", "OTHER"
-    );
     private static final Set<String> RISK_LEVELS = Set.of("LOW", "MEDIUM", "HIGH");
     private static final Set<String> SOURCES = Set.of("AI_REVIEW", "MANUAL");
     private static final Set<String> STATUSES = Set.of(
@@ -40,6 +39,7 @@ public class WorkOrderService {
     private final InspectionRecordDao recordDao = new InspectionRecordDao();
     private final AiRecognitionResultDao aiDao = new AiRecognitionResultDao();
     private final UserDao userDao = new UserDao();
+    private final RiskTypeDao riskTypeDao = new RiskTypeDao();
 
     public PageResult<RiskWorkOrder> list(UserSession operator, WorkOrderQuery query) {
         requireAdminOrHandler(operator);
@@ -73,10 +73,10 @@ public class WorkOrderService {
             String rectificationSuggestion
     ) {
         requireAdmin(operator);
-        String normalizedRiskType = normalizeRiskType(riskType);
         String normalizedRiskLevel = normalizeRiskLevel(riskLevel);
         String description = requireText(riskDescription, "riskDescription cannot be empty");
         long id = JdbcUtils.transaction(connection -> {
+            String normalizedRiskType = requireEnabledRiskType(connection, riskType);
             InspectionRecord record = requireRecord(connection, recordId);
             ensureNoOpenDuplicate(connection, recordId, normalizedRiskType);
             RiskWorkOrder order = baseNewOrder(record, normalizedRiskType, normalizedRiskLevel, description, rectificationSuggestion);
@@ -111,7 +111,8 @@ public class WorkOrderService {
             if (!"CONFIRMED".equals(aiResult.getReviewStatus())) {
                 throw new IllegalStateException("仅人工确认存在隐患的 AI 结果可以生成工单");
             }
-            String normalizedRiskType = normalizeRiskType(TextUtils.isBlank(riskType) ? aiResult.getRiskType() : riskType);
+            String normalizedRiskType = requireEnabledRiskType(connection,
+                    TextUtils.isBlank(riskType) ? aiResult.getRiskType() : riskType);
             if ("NORMAL".equals(normalizedRiskType)) {
                 throw new IllegalArgumentException("正常结果不能生成隐患工单");
             }
@@ -239,7 +240,7 @@ public class WorkOrderService {
             throw new IllegalArgumentException("status is invalid");
         }
         if (!TextUtils.isBlank(query.getRiskType())) {
-            query.setRiskType(normalizeRiskType(query.getRiskType()));
+            query.setRiskType(normalizeRiskTypeCode(query.getRiskType()));
         }
         if (!TextUtils.isBlank(query.getRiskLevel())) {
             query.setRiskLevel(normalizeRiskLevel(query.getRiskLevel()));
@@ -283,10 +284,16 @@ public class WorkOrderService {
         logDao.insert(connection, log);
     }
 
-    private String normalizeRiskType(String riskType) {
+    private String normalizeRiskTypeCode(String riskType) {
         String value = requireText(riskType, "riskType cannot be empty");
-        if (!RISK_TYPES.contains(value)) {
-            throw new IllegalArgumentException("riskType is invalid");
+        return value.toUpperCase();
+    }
+
+    private String requireEnabledRiskType(Connection connection, String riskType) {
+        String value = normalizeRiskTypeCode(riskType);
+        RiskType existing = riskTypeDao.findByCode(connection, value);
+        if (existing == null || !Boolean.TRUE.equals(existing.getEnabled())) {
+            throw new IllegalArgumentException("riskType is invalid or disabled");
         }
         return value;
     }

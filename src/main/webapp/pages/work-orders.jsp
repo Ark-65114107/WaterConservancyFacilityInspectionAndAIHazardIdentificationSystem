@@ -72,12 +72,7 @@
             <div class="form-row">
                 <label for="riskType">隐患类型</label>
                 <select id="riskType" name="riskType" required>
-                    <option value="CRACK">裂缝</option>
-                    <option value="RUST">锈蚀</option>
-                    <option value="SEEPAGE">渗漏</option>
-                    <option value="DEFORMATION">变形</option>
-                    <option value="BLOCKAGE">堵塞</option>
-                    <option value="OTHER">其他</option>
+                    <option value="">正在加载隐患类型...</option>
                 </select>
             </div>
             <div class="form-row">
@@ -119,6 +114,12 @@
                     <option value="">全部</option>
                     <option value="AI_REVIEW">AI 复核</option>
                     <option value="MANUAL">人工识别</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label for="riskTypeFilter">隐患类型筛选</label>
+                <select id="riskTypeFilter">
+                    <option value="">正在加载隐患类型...</option>
                 </select>
             </div>
             <div class="form-row">
@@ -241,6 +242,8 @@
         MANUAL: '人工识别'
     };
 
+    let riskTypeCache = [];
+
     function byId(id) {
         return document.getElementById(id);
     }
@@ -321,6 +324,72 @@
         return WaterInspection.parseJsonResponse(response);
     }
 
+    function riskTypeName(riskType) {
+        return riskType.typeName || riskTypeLabels[riskType.typeCode] || riskType.typeCode || '-';
+    }
+
+    function setRiskTypeControlsDisabled(message) {
+        ['riskType', 'riskTypeFilter'].forEach(function (id) {
+            const select = byId(id);
+            select.innerHTML = '';
+            const option = document.createElement('option');
+            option.value = '';
+            option.textContent = message;
+            select.appendChild(option);
+            select.disabled = true;
+        });
+    }
+
+    function renderRiskTypeControls() {
+        const manualSelect = byId('riskType');
+        const filterSelect = byId('riskTypeFilter');
+        manualSelect.innerHTML = '';
+        filterSelect.innerHTML = '<option value="">全部</option>';
+        riskTypeCache.forEach(function (riskType) {
+            const manualOption = document.createElement('option');
+            manualOption.value = riskType.typeCode;
+            manualOption.textContent = riskTypeName(riskType);
+            manualSelect.appendChild(manualOption);
+
+            const filterOption = document.createElement('option');
+            filterOption.value = riskType.typeCode;
+            filterOption.textContent = riskTypeName(riskType);
+            filterSelect.appendChild(filterOption);
+        });
+        manualSelect.disabled = riskTypeCache.length === 0;
+        filterSelect.disabled = riskTypeCache.length === 0;
+    }
+
+    async function loadRiskTypes() {
+        setRiskTypeControlsDisabled('正在加载隐患类型...');
+        let result;
+        try {
+            const response = await fetch(contextPath + '/api/risk-types?enabled=1');
+            result = await WaterInspection.parseJsonResponse(response);
+        } catch (error) {
+            riskTypeCache = [];
+            setRiskTypeControlsDisabled('隐患类型加载失败');
+            setAlert('隐患类型加载失败：网络或服务异常。', 'error');
+            return;
+        }
+        if (result.code !== 200 || !result.data) {
+            riskTypeCache = [];
+            setRiskTypeControlsDisabled('隐患类型加载失败');
+            setAlert(result.message || '隐患类型加载失败，请刷新后重试。', 'error');
+            return;
+        }
+        riskTypeCache = Array.isArray(result.data.records) ? result.data.records : [];
+        riskTypeCache.forEach(function (riskType) {
+            riskTypeLabels[riskType.typeCode] = riskTypeName(riskType);
+        });
+        if (riskTypeCache.length === 0) {
+            setRiskTypeControlsDisabled('暂无可用隐患类型');
+            setAlert('暂无可用隐患类型，手动创建工单暂不可提交。', 'info');
+            return;
+        }
+        renderRiskTypeControls();
+    }
+
     function renderOrder(order) {
         return ''
             + '<article class="list-row">'
@@ -338,12 +407,16 @@
         params.set('pageSize', '20');
         const status = document.getElementById('statusFilter').value;
         const source = document.getElementById('sourceFilter').value;
+        const riskType = document.getElementById('riskTypeFilter').value;
         const riskLevel = document.getElementById('riskLevelFilter').value;
         if (status) {
             params.set('status', status);
         }
         if (source) {
             params.set('source', source);
+        }
+        if (riskType) {
+            params.set('riskType', riskType);
         }
         if (riskLevel) {
             params.set('riskLevel', riskLevel);
@@ -494,7 +567,9 @@
     byId('refreshBtn').addEventListener('click', loadOrders);
     byId('statusFilter').addEventListener('change', loadOrders);
     byId('sourceFilter').addEventListener('change', loadOrders);
+    byId('riskTypeFilter').addEventListener('change', loadOrders);
     byId('riskLevelFilter').addEventListener('change', loadOrders);
+    loadRiskTypes();
     loadOrders();
 </script>
 </body>

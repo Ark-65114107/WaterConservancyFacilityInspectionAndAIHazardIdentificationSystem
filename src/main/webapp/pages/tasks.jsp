@@ -160,7 +160,14 @@
 
         <form id="taskForm" class="task-modal-form">
             <input id="modalTaskId" name="taskId" type="hidden">
+            <input id="locationId" name="locationId" type="hidden">
             <div class="task-form-grid">
+                <label class="task-form-full">
+                    <span>巡检地点</span>
+                    <select id="locationSelector">
+                        <option value="">手动填写设施信息</option>
+                    </select>
+                </label>
                 <label>
                     <span>设施名称</span>
                     <input id="facilityName" name="facilityName" required>
@@ -289,6 +296,7 @@
     };
 
     let taskCache = [];
+    let locationCache = [];
     let currentUser = null;
 
     function byId(id) {
@@ -331,6 +339,55 @@
             headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
             body: new URLSearchParams(data)
         });
+    }
+
+    function locationText(location) {
+        const code = location.locationCode ? location.locationCode + ' / ' : '';
+        return code + (location.locationName || location.facilityName || '-') + ' - ' + (location.address || '-');
+    }
+
+    function loadLocations() {
+        const selector = byId('locationSelector');
+        selector.disabled = true;
+        selector.innerHTML = '<option value="">正在加载巡检地点...</option>';
+        return requestJson('/api/locations?enabled=1&pageSize=100').then(function (result) {
+            if (result.code !== 200 || !result.data) {
+                locationCache = [];
+                selector.innerHTML = '<option value="">巡检地点加载失败</option>';
+                setAlert(result.message || '巡检地点加载失败，请刷新后重试', 'error');
+                return;
+            }
+            locationCache = Array.isArray(result.data.records) ? result.data.records : [];
+            selector.innerHTML = '';
+            const manualOption = document.createElement('option');
+            manualOption.value = '';
+            manualOption.textContent = locationCache.length > 0 ? '手动填写设施信息' : '暂无可用巡检地点';
+            selector.appendChild(manualOption);
+            locationCache.forEach(function (location) {
+                const option = document.createElement('option');
+                option.value = String(location.id);
+                option.textContent = locationText(location);
+                selector.appendChild(option);
+            });
+            selector.disabled = locationCache.length === 0;
+            if (locationCache.length === 0) {
+                setAlert('暂无可用巡检地点，可继续手动填写任务设施信息', 'info');
+            }
+        });
+    }
+
+    function applySelectedLocation() {
+        const selectedId = byId('locationSelector').value;
+        const selected = locationCache.find(function (location) {
+            return String(location.id) === selectedId;
+        });
+        byId('locationId').value = selected ? selected.id : '';
+        if (!selected) {
+            return;
+        }
+        byId('facilityName').value = selected.facilityName || '';
+        byId('facilityType').value = selected.facilityType || '';
+        byId('location').value = selected.address || '';
     }
 
     function submitWithLock(form, messageElement, action) {
@@ -493,6 +550,8 @@
     function resetTaskForm() {
         byId('taskForm').reset();
         byId('modalTaskId').value = '';
+        byId('locationId').value = '';
+        byId('locationSelector').value = '';
         byId('taskNoView').value = '';
         byId('taskMessage').textContent = '';
         Array.prototype.forEach.call(byId('taskForm').elements, function (field) {
@@ -514,6 +573,8 @@
 
     function fillTaskForm(task) {
         byId('modalTaskId').value = task.id || '';
+        byId('locationId').value = task.locationId || '';
+        byId('locationSelector').value = task.locationId || '';
         byId('facilityName').value = task.facilityName || '';
         byId('facilityType').value = task.facilityType || '';
         byId('location').value = task.location || '';
@@ -590,6 +651,7 @@
     }
 
     byId('createTaskBtn').addEventListener('click', openCreateModal);
+    byId('locationSelector').addEventListener('change', applySelectedLocation);
     byId('refreshTaskBtn').addEventListener('click', loadTasks);
     byId('resetFilterBtn').addEventListener('click', function () {
         byId('filterForm').reset();
@@ -615,6 +677,7 @@
         const form = event.target;
         const message = byId('taskMessage');
         message.textContent = '';
+        applySelectedLocation();
         submitWithLock(form, message, function () {
             return postUrlEncoded('/api/tasks', new FormData(form)).then(function (result) {
             message.textContent = result.message || (result.code === 200 ? '任务创建成功' : '任务创建失败');
@@ -662,6 +725,7 @@
     });
 
     loadCurrentUser();
+    loadLocations();
     loadTasks();
 </script>
 </body>
