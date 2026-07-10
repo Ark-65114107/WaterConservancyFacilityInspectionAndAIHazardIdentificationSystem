@@ -232,13 +232,15 @@
         <form id="assignForm" class="task-modal-form">
             <input id="assignTaskId" name="taskId" type="hidden">
             <label class="task-form-full">
-                <span>巡检人员 ID</span>
-                <input id="assignInspectorId" name="inspectorId" required>
+                <span>巡检人员</span>
+                <select id="assignInspectorId" name="inspectorId" required>
+                    <option value="">请选择巡检人员</option>
+                </select>
             </label>
             <p id="assignMessage" class="task-form-message"></p>
             <footer class="task-modal-footer">
                 <button class="task-ghost-btn" type="button" data-close-assign>取消</button>
-                <button class="task-primary-btn" type="submit">确认派发</button>
+                <button id="assignSubmitBtn" class="task-primary-btn" type="submit">确认派发</button>
             </footer>
         </form>
     </section>
@@ -305,6 +307,7 @@
     let locationCache = [];
     let inspectorCache = [];
     let currentUser = null;
+    let currentTaskMode = 'create';
 
     function byId(id) {
         return document.getElementById(id);
@@ -375,6 +378,47 @@
         return (user.realName || user.username || '-') + '（' + (user.username || '-') + '）';
     }
 
+    function appendOption(select, value, text) {
+        const option = document.createElement('option');
+        option.value = value == null ? '' : String(value);
+        option.textContent = text;
+        select.appendChild(option);
+        return option;
+    }
+
+    function renderInspectorOptions(select, selectedId, currentLabel) {
+        select.innerHTML = '';
+        appendOption(select, '', inspectorCache.length > 0 ? '请选择巡检人员' : '暂无可用巡检人员');
+        inspectorCache.forEach(function (user) {
+            appendOption(select, user.id, inspectorText(user));
+        });
+        if (selectedId && !inspectorCache.some(function (user) {
+            return String(user.id) === String(selectedId);
+        })) {
+            appendOption(select, selectedId, currentLabel || ('当前巡检人员不可用（ID ' + selectedId + '）'));
+        }
+        select.value = selectedId ? String(selectedId) : '';
+        select.disabled = inspectorCache.length === 0 && !selectedId;
+    }
+
+    function ensureCurrentLocationOption(task) {
+        if (!task.locationId || locationCache.some(function (location) {
+            return String(location.id) === String(task.locationId);
+        })) {
+            return;
+        }
+        const snapshot = {
+            id: task.locationId,
+            locationName: '当前任务地点不可用',
+            facilityName: task.facilityName,
+            facilityType: task.facilityType,
+            address: task.location,
+            disabledSnapshot: true
+        };
+        locationCache.push(snapshot);
+        appendOption(byId('locationSelector'), snapshot.id, locationText(snapshot) + '（当前快照）');
+    }
+
     function loadLocations() {
         const selector = byId('locationSelector');
         selector.disabled = true;
@@ -407,28 +451,22 @@
 
     function loadInspectors() {
         const selector = byId('inspectorId');
+        const assignSelector = byId('assignInspectorId');
         selector.disabled = true;
+        assignSelector.disabled = true;
         selector.innerHTML = '<option value="">正在加载巡检人员...</option>';
+        assignSelector.innerHTML = '<option value="">正在加载巡检人员...</option>';
         return requestJson('/api/users?role=INSPECTOR&status=ENABLED&pageSize=100').then(function (result) {
             if (result.code !== 200 || !result.data) {
                 inspectorCache = [];
                 selector.innerHTML = '<option value="">巡检人员加载失败</option>';
+                assignSelector.innerHTML = '<option value="">巡检人员加载失败</option>';
                 setAlert(result.message || '巡检人员加载失败，请刷新后重试', 'error');
                 return;
             }
             inspectorCache = Array.isArray(result.data.records) ? result.data.records : [];
-            selector.innerHTML = '';
-            const placeholder = document.createElement('option');
-            placeholder.value = '';
-            placeholder.textContent = inspectorCache.length > 0 ? '请选择巡检人员' : '暂无可用巡检人员';
-            selector.appendChild(placeholder);
-            inspectorCache.forEach(function (user) {
-                const option = document.createElement('option');
-                option.value = String(user.id);
-                option.textContent = inspectorText(user);
-                selector.appendChild(option);
-            });
-            selector.disabled = inspectorCache.length === 0;
+            renderInspectorOptions(selector, selector.value);
+            renderInspectorOptions(assignSelector, assignSelector.value);
             if (inspectorCache.length === 0) {
                 setAlert('暂无可用巡检人员，请先启用巡检人员账号后再创建任务', 'info');
             }
@@ -524,6 +562,10 @@
         return button;
     }
 
+    function isEditableTask(task) {
+        return task && (task.status === 'PENDING_ASSIGN' || task.status === 'PENDING_ACCEPT');
+    }
+
     function renderTasks(tasks) {
         const tbody = byId('taskTableBody');
         tbody.innerHTML = '';
@@ -575,23 +617,34 @@
             const actions = document.createElement('div');
             actions.className = 'task-row-actions';
             if (WaterInspection.isAdmin(currentUser)) {
-                actions.appendChild(createActionButton('详情', 'task-link-btn', function () {
-                    openEditModal(task.id);
-                }));
-                actions.appendChild(createActionButton('派发', 'task-link-btn', function () {
-                    openAssignModal(task);
-                }));
+                if (isEditableTask(task)) {
+                    actions.appendChild(createActionButton('编辑', 'task-link-btn', function () {
+                        openEditModal(task.id);
+                    }));
+                    actions.appendChild(createActionButton('派发', 'task-link-btn', function () {
+                        openAssignModal(task);
+                    }));
+                }
                 actions.appendChild(createActionButton('取消', 'task-danger-btn', function () {
                     cancelTask(task);
                 }));
             }
             if (WaterInspection.isInspector(currentUser)) {
-                actions.appendChild(createActionButton('打卡', 'task-link-btn', function () {
-                    openCheckInModal(task);
-                }));
-                actions.appendChild(createActionButton('记录', 'task-link-btn', function () {
-                    window.location.href = contextPath + '/pages/records.jsp?taskId=' + encodeURIComponent(task.id);
-                }));
+                if (task.status === 'PENDING_ACCEPT') {
+                    actions.appendChild(createActionButton('领取', 'task-link-btn', function () {
+                        acceptTask(task);
+                    }));
+                }
+                if (task.status === 'IN_PROGRESS') {
+                    actions.appendChild(createActionButton('打卡', 'task-link-btn', function () {
+                        openCheckInModal(task);
+                    }));
+                }
+                if (task.status === 'CHECKED_IN') {
+                    actions.appendChild(createActionButton('记录', 'task-link-btn', function () {
+                        window.location.href = contextPath + '/pages/records.jsp?taskId=' + encodeURIComponent(task.id);
+                    }));
+                }
             }
             if (!actions.childNodes.length) {
                 const emptyAction = document.createElement('span');
@@ -636,6 +689,7 @@
     }
 
     function resetTaskForm() {
+        currentTaskMode = 'create';
         byId('taskForm').reset();
         byId('modalTaskId').value = '';
         byId('locationId').value = '';
@@ -655,10 +709,12 @@
         byId('facilityTypeView').disabled = true;
         byId('taskSubmitBtn').disabled = false;
         byId('taskSubmitBtn').textContent = '保存';
+        renderInspectorOptions(byId('inspectorId'), '');
     }
 
     function openCreateModal() {
         resetTaskForm();
+        currentTaskMode = 'create';
         byId('taskModalTitle').textContent = '创建巡检任务';
         byId('taskModalHint').textContent = '填写设施、地点、截止时间等信息后创建巡检任务。';
         byId('taskSubmitBtn').textContent = '创建任务';
@@ -666,6 +722,7 @@
     }
 
     function fillTaskForm(task) {
+        ensureCurrentLocationOption(task);
         byId('modalTaskId').value = task.id || '';
         byId('locationId').value = task.locationId || '';
         byId('locationSelector').value = task.locationId || '';
@@ -674,18 +731,18 @@
         byId('facilityTypeView').value = task.facilityType || '';
         byId('location').value = task.location || '';
         byId('deadline').value = toDeadlineInputValue(task.deadline);
-        byId('inspectorId').value = task.inspectorId || '';
+        renderInspectorOptions(byId('inspectorId'), task.inspectorId, task.inspectorName ? task.inspectorName + '（当前巡检人员不可用）' : '');
         byId('taskNoView').value = task.taskNo || '';
         byId('description').value = task.description || '';
     }
 
     function openEditModal(taskId) {
         resetTaskForm();
-        byId('taskModalTitle').textContent = '任务详情';
-        byId('taskModalHint').textContent = '当前后端未提供任务编辑保存接口，此弹窗用于查看任务详情。';
-        byId('taskSubmitBtn').disabled = true;
-        byId('taskSubmitBtn').textContent = '暂无保存接口';
-        byId('taskMessage').textContent = '如需支持编辑保存，需要后端新增任务更新接口后再接入。';
+        currentTaskMode = 'edit';
+        byId('taskModalTitle').textContent = '编辑巡检任务';
+        byId('taskModalHint').textContent = '可调整地点快照、任务说明、巡检人员与截止时间；已执行任务不可编辑。';
+        byId('taskSubmitBtn').disabled = false;
+        byId('taskSubmitBtn').textContent = '保存修改';
         byId('taskModal').hidden = false;
 
         requestJson('/api/tasks/detail?taskId=' + encodeURIComponent(taskId)).then(function (result) {
@@ -693,13 +750,11 @@
                 byId('taskMessage').textContent = result.message || '任务详情加载失败';
                 return;
             }
+            if (!isEditableTask(result.data)) {
+                byId('taskMessage').textContent = '当前任务状态不允许编辑';
+                byId('taskSubmitBtn').disabled = true;
+            }
             fillTaskForm(result.data);
-            Array.prototype.forEach.call(byId('taskForm').elements, function (field) {
-                if (field.type !== 'button') {
-                    field.disabled = true;
-                }
-            });
-            byId('taskSubmitBtn').disabled = true;
         });
     }
 
@@ -710,8 +765,17 @@
     function openAssignModal(task) {
         byId('assignForm').reset();
         byId('assignTaskId').value = task.id;
-        byId('assignInspectorId').value = task.inspectorId || '';
         byId('assignMessage').textContent = '';
+        const canPreselect = task.inspectorId && inspectorCache.some(function (user) {
+            return String(user.id) === String(task.inspectorId);
+        });
+        renderInspectorOptions(byId('assignInspectorId'), canPreselect ? task.inspectorId : '');
+        byId('assignSubmitBtn').disabled = inspectorCache.length === 0;
+        if (inspectorCache.length === 0) {
+            byId('assignMessage').textContent = '暂无可用巡检人员，无法派发任务';
+        } else if (task.inspectorId && !canPreselect) {
+            byId('assignMessage').textContent = '当前巡检人员不可用，请重新选择启用巡检人员';
+        }
         byId('assignModal').hidden = false;
     }
 
@@ -729,6 +793,17 @@
 
     function closeCheckInModal() {
         byId('checkInModal').hidden = true;
+    }
+
+    function acceptTask(task) {
+        postUrlEncoded('/api/tasks/accept', {taskId: task.id}).then(function (result) {
+            if (result.code !== 200) {
+                setAlert(result.message || '任务领取失败', 'error');
+                return;
+            }
+            setAlert(result.message || '任务领取成功', 'success');
+            loadTasks();
+        });
     }
 
     function cancelTask(task) {
@@ -788,12 +863,15 @@
         submitWithLock(form, message, function () {
             const payload = new FormData(form);
             payload.set('deadline', normalizeDeadlineValue(byId('deadline').value));
-            return postUrlEncoded('/api/tasks', payload).then(function (result) {
-            message.textContent = result.message || (result.code === 200 ? '任务创建成功' : '任务创建失败');
+            const endpoint = currentTaskMode === 'edit' ? '/api/tasks/update' : '/api/tasks';
+            const successMessage = currentTaskMode === 'edit' ? '任务更新成功' : '任务创建成功';
+            const failureMessage = currentTaskMode === 'edit' ? '任务更新失败' : '任务创建失败';
+            return postUrlEncoded(endpoint, payload).then(function (result) {
+            message.textContent = result.message || (result.code === 200 ? successMessage : failureMessage);
             if (result.code === 200) {
                 resetTaskForm();
                 closeTaskModal();
-                setAlert(result.message || '任务创建成功', 'success');
+                setAlert(result.message || successMessage, 'success');
                 loadTasks();
             }
             });
@@ -805,6 +883,10 @@
         const form = event.target;
         const message = byId('assignMessage');
         message.textContent = '';
+        if (!byId('assignInspectorId').value) {
+            message.textContent = '请选择巡检人员';
+            return;
+        }
         submitWithLock(form, message, function () {
             return postUrlEncoded('/api/tasks/assign', new FormData(form)).then(function (result) {
             message.textContent = result.message || (result.code === 200 ? '任务派发成功' : '任务派发失败');
