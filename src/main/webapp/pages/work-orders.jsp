@@ -45,9 +45,12 @@
             </a>
         </nav>
 
-        <div class="home-sidebar-note">
-            <strong>工单闭环</strong>
-            <span>隐患工单聚焦查询、分派、处置、验收和日志追踪，AI 复核入口保留在巡检记录页。</span>
+        <div class="home-sidebar-account">
+            <div class="home-account-meta">
+                <span id="currentRole" data-current-user-role>加载中</span>
+                <strong id="currentUser" data-current-user-name>当前用户</strong>
+            </div>
+            <button class="home-logout-button" type="button" data-logout-button>退出登录</button>
         </div>
     </aside>
 
@@ -522,9 +525,11 @@
         const result = await getJson('/api/auth/current');
         if (result.code === 200 && result.data) {
             currentUser = result.data;
+            WaterInspection.renderCurrentUser(currentUser);
             WaterInspection.applyRoleVisibility(currentUser);
             return;
         }
+        WaterInspection.renderCurrentUserFallback('登录状态未知');
         WaterInspection.showForbiddenPage(result.message || '登录状态读取失败，请重新登录。');
     }
 
@@ -861,6 +866,7 @@
         byId('recordId').value = initialRecordId;
     }
 
+    WaterInspection.bindLogout();
     loadCurrentUser().then(function () {
         return loadRiskTypes();
     }).then(function () {

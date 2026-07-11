@@ -46,9 +46,12 @@
             </a>
         </nav>
 
-        <div class="home-sidebar-note">
-            <strong>记录闭环</strong>
-            <span>现场记录提交后自动触发 AI 识别，复核与手动建单统一在记录详情完成。</span>
+        <div class="home-sidebar-account">
+            <div class="home-account-meta">
+                <span id="currentRole" data-current-user-role>加载中</span>
+                <strong id="currentUser" data-current-user-name>当前用户</strong>
+            </div>
+            <button class="home-logout-button" type="button" data-logout-button>退出登录</button>
         </div>
     </aside>
 
@@ -58,10 +61,6 @@
                 <p class="home-kicker">Inspection Task Management</p>
                 <h1>巡检任务管理</h1>
                 <p>统一管理水库、泵站、闸门、堤坝等设施的巡检任务派发与执行状态。</p>
-            </div>
-            <div class="task-admin-user">
-                <span id="currentRole">加载中</span>
-                <strong id="currentUser">当前用户</strong>
             </div>
         </header>
 
@@ -743,9 +742,10 @@
         return requestJson('/api/auth/current').then(function (result) {
             if (result.code === 200 && result.data) {
                 currentUser = result.data;
-                byId('currentUser').textContent = result.data.realName || result.data.username || '当前用户';
-                byId('currentRole').textContent = roleLabels[result.data.role] || result.data.role || '已登录';
+                WaterInspection.renderCurrentUser(result.data);
                 WaterInspection.applyRoleVisibility(currentUser);
+            } else {
+                WaterInspection.renderCurrentUserFallback('登录状态未知');
             }
         });
     }
@@ -1052,6 +1052,7 @@
         });
     });
 
+    WaterInspection.bindLogout();
     loadCurrentUser().then(function () {
         initDeadlinePicker();
         loadLocations();

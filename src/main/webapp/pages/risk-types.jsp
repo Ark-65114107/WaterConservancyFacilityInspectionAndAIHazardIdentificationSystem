@@ -27,9 +27,12 @@
             <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/locations.jsp"><span>巡检地点</span></a>
             <a class="home-nav-item active" data-admin-only href="${pageContext.request.contextPath}/pages/risk-types.jsp"><span>隐患类型</span></a>
         </nav>
-        <div class="home-sidebar-note">
-            <strong>基础资料</strong>
-            <span>隐患类型供 AI 识别、人工复核和工单建单统一使用。已被业务数据引用的编码不建议修改。</span>
+        <div class="home-sidebar-account">
+            <div class="home-account-meta">
+                <span id="currentRole" data-current-user-role>加载中</span>
+                <strong id="currentUser" data-current-user-name>当前用户</strong>
+            </div>
+            <button class="home-logout-button" type="button" data-logout-button>退出登录</button>
         </div>
     </aside>
 
@@ -39,10 +42,6 @@
                 <p class="home-kicker">Risk Type</p>
                 <h1>隐患类型</h1>
                 <p>维护隐患类型字典。系统不做物理删除，停用后不再用于新业务选择，历史数据继续保留。</p>
-            </div>
-            <div class="task-admin-user">
-                <span id="currentRole">加载中</span>
-                <strong id="currentUser">当前用户</strong>
             </div>
         </header>
 
@@ -244,8 +243,7 @@
     function loadCurrentUser() {
         return requestJson('/api/auth/current').then(function (result) {
             if (result.code === 200 && result.data) {
-                byId('currentUser').textContent = result.data.realName || result.data.username || '当前用户';
-                byId('currentRole').textContent = roleLabels[result.data.role] || result.data.role || '已登录';
+                WaterInspection.renderCurrentUser(result.data);
                 WaterInspection.applyRoleVisibility(result.data);
                 if (!WaterInspection.isAdmin(result.data)) {
                     WaterInspection.showForbiddenPage('当前用户无权限访问隐患类型管理页面。');
@@ -253,6 +251,7 @@
                 }
                 return result.data;
             }
+            WaterInspection.renderCurrentUserFallback('登录状态未知');
             return null;
         });
     }
@@ -380,6 +379,7 @@
         });
     });
 
+    WaterInspection.bindLogout();
     loadCurrentUser().then(function (user) {
         if (user) {
             loadTypes();

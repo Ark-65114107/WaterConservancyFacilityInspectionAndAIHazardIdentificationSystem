@@ -211,10 +211,13 @@ a.link-button {
 .home-sidebar {
     position: sticky;
     top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
     height: 100vh;
     padding: 24px 18px;
     color: #d9f7f4;
-    background: linear-gradient(180deg, #063a4a 0%, #07545f 52%, #0b6b6b 100%);
+    background: #063a4a;
     box-sizing: border-box;
 }
 
@@ -255,8 +258,11 @@ a.link-button {
 
 .home-nav {
     display: grid;
+    flex: 1;
+    align-content: start;
     gap: 8px;
     margin-top: 24px;
+    min-height: 0;
 }
 
 .home-nav-item {
@@ -276,27 +282,50 @@ a.link-button {
     background: rgba(255, 255, 255, 0.14);
 }
 
-.home-sidebar-note {
-    position: absolute;
-    right: 18px;
-    bottom: 24px;
-    left: 18px;
+.home-sidebar-account {
+    display: grid;
+    gap: 12px;
+    margin-top: 24px;
     padding: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.08);
 }
 
-.home-sidebar-note strong,
-.home-sidebar-note span {
-    display: block;
+.home-account-meta {
+    min-width: 0;
 }
 
-.home-sidebar-note span {
-    margin-top: 6px;
-    color: #bfe7e3;
+.home-account-meta span,
+.home-account-meta strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.home-account-meta span {
+    color: #a7d8d4;
     font-size: 12px;
-    line-height: 1.6;
+    font-weight: 700;
+}
+
+.home-account-meta strong {
+    margin-top: 5px;
+    color: #ffffff;
+    font-size: 14px;
+}
+
+.home-logout-button {
+    width: 100%;
+    height: 34px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.home-logout-button:hover {
+    background: rgba(255, 255, 255, 0.16);
 }
 
 .home-main {
@@ -333,26 +362,10 @@ a.link-button {
     line-height: 1.7;
 }
 
-.home-user-card {
-    display: grid;
-    align-content: center;
-    justify-items: end;
-    min-width: 190px;
-    padding: 14px 16px;
-    border: 1px solid #d9e8ef;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.82);
-    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.06);
-}
-
 .home-role {
     color: #0f766e;
     font-size: 12px;
     font-weight: 700;
-}
-
-.home-user-card strong {
-    margin: 4px 0 10px;
 }
 
 .home-ghost-button,
@@ -398,7 +411,8 @@ a.link-button {
 .home-hero,
 .home-metrics,
 .home-content-grid,
-.home-flow-panel {
+.home-flow-panel,
+.home-dashboard-panel {
     max-width: 1280px;
     margin-right: auto;
     margin-left: auto;
@@ -680,17 +694,22 @@ a.link-button {
         height: auto;
     }
 
-    .home-sidebar-note {
-        position: static;
-        margin-top: 18px;
-    }
-
     .home-nav {
         grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 
     .home-nav-item {
         justify-content: center;
+    }
+
+    .home-sidebar-account {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+    }
+
+    .home-logout-button {
+        width: auto;
+        min-width: 96px;
     }
 
     .home-metrics,
@@ -713,15 +732,19 @@ a.link-button {
         display: grid;
     }
 
-    .home-user-card {
-        justify-items: start;
-    }
-
     .home-nav,
     .home-metrics,
     .home-module-grid,
     .home-flow {
         grid-template-columns: 1fr;
+    }
+
+    .home-sidebar-account {
+        grid-template-columns: 1fr;
+    }
+
+    .home-logout-button {
+        width: 100%;
     }
 
     .home-hero-actions {
@@ -764,27 +787,6 @@ a.link-button {
     margin: 10px 0 0;
     color: #52606d;
     line-height: 1.7;
-}
-
-.task-admin-user {
-    display: grid;
-    justify-items: end;
-    min-width: 180px;
-    padding: 14px 16px;
-    border: 1px solid #d9e8ef;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.86);
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
-}
-
-.task-admin-user span {
-    color: #0f766e;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.task-admin-user strong {
-    margin-top: 5px;
 }
 
 .task-alert {
@@ -1374,10 +1376,6 @@ a.link-button {
     .task-admin-header,
     .task-panel-toolbar {
         display: grid;
-    }
-
-    .task-admin-user {
-        justify-items: start;
     }
 
     .task-toolbar-actions {

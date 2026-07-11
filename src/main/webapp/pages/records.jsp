@@ -45,9 +45,12 @@
             </a>
         </nav>
 
-        <div class="home-sidebar-note">
-            <strong>记录闭环</strong>
-            <span>现场记录提交后自动触发 AI 识别，复核与手动建单统一在记录详情完成。</span>
+        <div class="home-sidebar-account">
+            <div class="home-account-meta">
+                <span id="currentRole" data-current-user-role>加载中</span>
+                <strong id="currentUser" data-current-user-name>当前用户</strong>
+            </div>
+            <button class="home-logout-button" type="button" data-logout-button>退出登录</button>
         </div>
     </aside>
 
@@ -57,10 +60,6 @@
                 <p class="home-kicker">Inspection Record Review</p>
                 <h1>巡检记录管理</h1>
                 <p>查看巡检记录、现场照片和 AI 识别结果，在详情中完成人工复核；AI 未识别或人工发现问题时，可继续手动新增隐患工单。</p>
-            </div>
-            <div class="task-admin-user">
-                <span id="currentRole">加载中</span>
-                <strong id="currentUser">当前用户</strong>
             </div>
         </header>
 
@@ -872,13 +871,12 @@
     function loadCurrentUser() {
         requestJson('/api/auth/current').then(function (result) {
             if (result.code === 200 && result.data) {
-                byId('currentUser').textContent = result.data.realName || result.data.username || '当前用户';
-                byId('currentRole').textContent = roleLabels[result.data.role] || result.data.role || '已登录';
+                WaterInspection.renderCurrentUser(result.data);
                 currentUser = result.data;
                 WaterInspection.applyRoleVisibility(currentUser);
                 return;
             }
-            byId('currentRole').textContent = '未登录';
+            WaterInspection.renderCurrentUserFallback('登录状态未知');
         });
     }
 
@@ -948,6 +946,7 @@
         }
     });
 
+    WaterInspection.bindLogout();
     loadCurrentUser();
     loadRiskTypes();
     loadRecords();

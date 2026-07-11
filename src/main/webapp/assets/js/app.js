@@ -1,5 +1,10 @@
 window.WaterInspection = {
     contextPath: "",
+    roleLabels: {
+        ADMIN: "系统管理员",
+        INSPECTOR: "巡检人员",
+        HANDLER: "处置人员"
+    },
     async parseJsonResponse(response) {
         const text = await response.text();
         try {
@@ -69,6 +74,41 @@ window.WaterInspection = {
         });
         Array.prototype.forEach.call(scope.querySelectorAll("[data-role-disabled]"), function (element) {
             element.disabled = !WaterInspection.canAccessRole(user, element.getAttribute("data-role-disabled"));
+        });
+    },
+    renderCurrentUser(user) {
+        const name = user && (user.realName || user.username) ? (user.realName || user.username) : "当前用户";
+        const role = user && user.role ? (WaterInspection.roleLabels[user.role] || user.role) : "已登录";
+        Array.prototype.forEach.call(document.querySelectorAll("[data-current-user-name], #currentUser, #userName"), function (element) {
+            element.textContent = name;
+        });
+        Array.prototype.forEach.call(document.querySelectorAll("[data-current-user-role], #currentRole, #userRole"), function (element) {
+            element.textContent = role;
+        });
+    },
+    renderCurrentUserFallback(roleText) {
+        Array.prototype.forEach.call(document.querySelectorAll("[data-current-user-name], #currentUser, #userName"), function (element) {
+            element.textContent = "当前用户";
+        });
+        Array.prototype.forEach.call(document.querySelectorAll("[data-current-user-role], #currentRole, #userRole"), function (element) {
+            element.textContent = roleText || "登录状态未知";
+        });
+    },
+    bindLogout() {
+        Array.prototype.forEach.call(document.querySelectorAll("[data-logout-button], #logoutBtn"), function (button) {
+            if (button.dataset.logoutBound === "true") {
+                return;
+            }
+            button.dataset.logoutBound = "true";
+            button.addEventListener("click", async function () {
+                const contextPath = WaterInspection.contextPath || "";
+                try {
+                    const response = await fetch(contextPath + "/api/auth/logout", {method: "POST"});
+                    await WaterInspection.parseJsonResponse(response);
+                } finally {
+                    window.location.href = contextPath + "/pages/login.jsp";
+                }
+            });
         });
     },
     showForbiddenPage(message) {

@@ -27,9 +27,12 @@
             <a class="home-nav-item active" data-admin-only href="${pageContext.request.contextPath}/pages/locations.jsp"><span>巡检地点</span></a>
             <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/risk-types.jsp"><span>隐患类型</span></a>
         </nav>
-        <div class="home-sidebar-note">
-            <strong>基础资料</strong>
-            <span>巡检地点用于后续创建巡检任务时带出设施类型、设施名称和地点地址。已停用地点不应再用于新任务。</span>
+        <div class="home-sidebar-account">
+            <div class="home-account-meta">
+                <span id="currentRole" data-current-user-role>加载中</span>
+                <strong id="currentUser" data-current-user-name>当前用户</strong>
+            </div>
+            <button class="home-logout-button" type="button" data-logout-button>退出登录</button>
         </div>
     </aside>
 
@@ -39,10 +42,6 @@
                 <p class="home-kicker">Inspection Location</p>
                 <h1>巡检地点</h1>
                 <p>维护巡检点位基础资料。系统不做物理删除，停用后保留历史数据，后续新建业务不再选择该地点。</p>
-            </div>
-            <div class="task-admin-user">
-                <span id="currentRole">加载中</span>
-                <strong id="currentUser">当前用户</strong>
             </div>
         </header>
 
@@ -304,8 +303,7 @@
     function loadCurrentUser() {
         return requestJson('/api/auth/current').then(function (result) {
             if (result.code === 200 && result.data) {
-                byId('currentUser').textContent = result.data.realName || result.data.username || '当前用户';
-                byId('currentRole').textContent = roleLabels[result.data.role] || result.data.role || '已登录';
+                WaterInspection.renderCurrentUser(result.data);
                 WaterInspection.applyRoleVisibility(result.data);
                 if (!WaterInspection.isAdmin(result.data)) {
                     WaterInspection.showForbiddenPage('当前用户无权限访问巡检地点管理页面。');
@@ -313,6 +311,7 @@
                 }
                 return result.data;
             }
+            WaterInspection.renderCurrentUserFallback('登录状态未知');
             return null;
         });
     }
@@ -497,6 +496,7 @@
         });
     });
 
+    WaterInspection.bindLogout();
     loadCurrentUser().then(function (user) {
         if (user) {
             loadFacilityTypes().then(loadLocations);
