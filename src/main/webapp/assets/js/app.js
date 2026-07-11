@@ -140,6 +140,85 @@ window.WaterInspection = {
             });
         });
     },
+    normalizePageData(data) {
+        const pageData = data || {};
+        const list = pageData.list || pageData.records || (Array.isArray(pageData) ? pageData : []);
+        const pageSize = Number(pageData.pageSize || 10);
+        const page = Number(pageData.page || pageData.pageNo || 1);
+        const total = Number(pageData.total || list.length || 0);
+        const totalPages = Number(pageData.totalPages || (pageSize > 0 ? Math.ceil(total / pageSize) : 0));
+        return {
+            list: Array.isArray(list) ? list : [],
+            page: page > 0 ? page : 1,
+            pageSize: pageSize > 0 ? pageSize : 10,
+            total: total > 0 ? total : 0,
+            totalPages: totalPages > 0 ? totalPages : 0
+        };
+    },
+    renderPagination(container, pageInfo, onPageChange) {
+        if (!container) {
+            return;
+        }
+        const info = WaterInspection.normalizePageData(pageInfo);
+        const totalPages = Math.max(info.totalPages, 1);
+        const currentPage = Math.min(Math.max(info.page, 1), totalPages);
+        const pageSize = [10, 20, 50].indexOf(info.pageSize) === -1 ? 10 : info.pageSize;
+        const start = Math.max(1, currentPage - 2);
+        const end = Math.min(totalPages, start + 4);
+        const from = Math.max(1, end - 4);
+        container.innerHTML = "";
+        container.className = "list-pagination";
+
+        const summary = document.createElement("div");
+        summary.className = "list-pagination-summary";
+        summary.textContent = "共 " + info.total + " 条，" + currentPage + " / " + totalPages + " 页";
+        container.appendChild(summary);
+
+        const controls = document.createElement("div");
+        controls.className = "list-pagination-controls";
+
+        function addButton(text, targetPage, disabled, active) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "list-page-btn" + (active ? " is-active" : "");
+            button.textContent = text;
+            button.disabled = !!disabled;
+            button.addEventListener("click", function () {
+                if (!button.disabled && typeof onPageChange === "function") {
+                    onPageChange(targetPage, pageSize);
+                }
+            });
+            controls.appendChild(button);
+        }
+
+        addButton("上一页", currentPage - 1, currentPage <= 1 || info.totalPages === 0, false);
+        for (let page = from; page <= end; page += 1) {
+            addButton(String(page), page, false, page === currentPage);
+        }
+        addButton("下一页", currentPage + 1, currentPage >= totalPages || info.totalPages === 0, false);
+
+        const sizeWrap = document.createElement("label");
+        sizeWrap.className = "list-page-size";
+        const sizeText = document.createElement("span");
+        sizeText.textContent = "每页";
+        const select = document.createElement("select");
+        [10, 20, 50].forEach(function (size) {
+            const option = document.createElement("option");
+            option.value = String(size);
+            option.textContent = String(size);
+            option.selected = size === pageSize;
+            select.appendChild(option);
+        });
+        select.addEventListener("change", function () {
+            if (typeof onPageChange === "function") {
+                onPageChange(1, Number(select.value));
+            }
+        });
+        sizeWrap.appendChild(sizeText);
+        sizeWrap.appendChild(select);
+        controls.appendChild(sizeWrap);
+        container.appendChild(controls);
+    },
     showForbiddenPage(message) {
         const main = document.querySelector("main");
         if (!main) {

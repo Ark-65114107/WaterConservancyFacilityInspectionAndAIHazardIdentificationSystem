@@ -141,6 +141,7 @@
                     </tbody>
                 </table>
             </div>
+            <div id="orderPagination" class="list-pagination"></div>
         </section>
     </main>
 </div>
@@ -355,6 +356,7 @@
     let currentUser = null;
     let orderCache = new Map();
     let detailCache = new Map();
+    let pageState = {page: 1, pageSize: 10, total: 0, totalPages: 0};
 
     function byId(id) {
         return document.getElementById(id);
@@ -505,14 +507,14 @@
     async function loadRiskTypes() {
         setRiskTypeControlsDisabled('正在加载...');
         try {
-            const result = await getJson('/api/risk-types?enabled=1');
+            const result = await getJson('/api/risk-types?enabled=1&pageSize=100');
             if (result.code !== 200 || !result.data) {
                 riskTypeCache = [];
                 setRiskTypeControlsDisabled('加载失败');
                 setAlert(result.message || '隐患类型加载失败', 'error');
                 return;
             }
-            riskTypeCache = Array.isArray(result.data.records) ? result.data.records : [];
+            riskTypeCache = WaterInspection.normalizePageData(result.data).list;
             renderRiskTypeControls();
         } catch (error) {
             riskTypeCache = [];
@@ -535,7 +537,8 @@
 
     function buildOrderParams() {
         const params = new URLSearchParams();
-        params.set('pageSize', '50');
+        params.set('page', String(pageState.page));
+        params.set('pageSize', String(pageState.pageSize));
         ['orderNo', 'status', 'source', 'riskType', 'riskLevel'].forEach(function (key) {
             const value = byId(key + 'Filter').value.trim();
             if (value) {
@@ -590,14 +593,33 @@
         }
         if (result.code !== 200 || !result.data) {
             tableBody.innerHTML = '<tr><td class="task-table-empty" colspan="9">工单加载失败：' + escapeHtml(result.message || '请检查登录状态或权限') + '</td></tr>';
+            WaterInspection.renderPagination(byId('orderPagination'), pageState, onPageChange);
             setAlert(result.message || '工单加载失败，请检查登录状态或权限。', 'error');
             return;
         }
-        const records = Array.isArray(result.data.records) ? result.data.records : [];
+        const pageData = WaterInspection.normalizePageData(result.data);
+        if (pageData.page > 1 && pageData.total > 0 && pageData.list.length === 0) {
+            pageState.page = pageData.page - 1;
+            return loadOrders();
+        }
+        pageState = {
+            page: pageData.page,
+            pageSize: pageData.pageSize,
+            total: pageData.total,
+            totalPages: pageData.totalPages
+        };
+        const records = pageData.list;
         orderCache = new Map(records.map(function (order) {
             return [String(order.id), order];
         }));
         tableBody.innerHTML = records.map(renderOrderRow).join('') || '<tr><td class="task-table-empty" colspan="9">暂无工单</td></tr>';
+        WaterInspection.renderPagination(byId('orderPagination'), pageState, onPageChange);
+    }
+
+    function onPageChange(page, pageSize) {
+        pageState.page = page;
+        pageState.pageSize = pageSize;
+        loadOrders();
     }
 
     async function fetchDetail(workOrderId) {
@@ -694,7 +716,7 @@
                 byId('assignMessage').textContent = result.message || '处置人员加载失败';
                 return;
             }
-            const users = Array.isArray(result.data.records) ? result.data.records : [];
+            const users = WaterInspection.normalizePageData(result.data).list;
             select.innerHTML = '<option value="">请选择处置人员</option>' + users.map(function (user) {
                 return '<option value="' + escapeHtml(user.id) + '">' + escapeHtml(user.realName || user.username || ('用户 ' + user.id)) + '</option>';
             }).join('');
@@ -850,9 +872,15 @@
         invalidateDetails();
         loadOrders();
     });
-    byId('searchBtn').addEventListener('click', loadOrders);
+    byId('searchBtn').addEventListener('click', function () {
+        pageState.page = 1;
+        loadOrders();
+    });
     ['statusFilter', 'sourceFilter', 'riskTypeFilter', 'riskLevelFilter'].forEach(function (id) {
-        byId(id).addEventListener('change', loadOrders);
+        byId(id).addEventListener('change', function () {
+            pageState.page = 1;
+            loadOrders();
+        });
     });
     byId('orderNoFilter').addEventListener('keydown', function (event) {
         if (event.key === 'Enter') {

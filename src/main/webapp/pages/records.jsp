@@ -142,6 +142,7 @@
                     </tbody>
                 </table>
             </div>
+            <div id="recordPagination" class="list-pagination"></div>
         </section>
 
     </main>
@@ -307,6 +308,7 @@
     let riskTypeCache = [];
     let currentRecordId = '';
     let currentUser = null;
+    let pageState = {page: 1, pageSize: 10, total: 0, totalPages: 0};
 
     function byId(id) {
         return document.getElementById(id);
@@ -431,14 +433,14 @@
 
     function loadRiskTypes() {
         setRiskTypeSelectsDisabled('正在加载隐患类型...');
-        return requestJson('/api/risk-types?enabled=1').then(function (result) {
+        return requestJson('/api/risk-types?enabled=1&pageSize=100').then(function (result) {
             if (result.code !== 200 || !result.data) {
                 riskTypeCache = [];
                 setRiskTypeSelectsDisabled('隐患类型加载失败');
                 setAlert(result.message || '隐患类型加载失败，请刷新后重试', 'error');
                 return;
             }
-            riskTypeCache = Array.isArray(result.data.records) ? result.data.records : [];
+            riskTypeCache = WaterInspection.normalizePageData(result.data).list;
             riskTypeCache.forEach(function (riskType) {
                 riskLabels[riskType.typeCode] = riskTypeName(riskType);
             });
@@ -483,7 +485,8 @@
 
     function buildRecordQuery() {
         const params = new URLSearchParams();
-        params.set('pageSize', '50');
+        params.set('page', String(pageState.page));
+        params.set('pageSize', String(pageState.pageSize));
 
         const keyword = byId('filterKeyword').value.trim();
         if (/^\d+$/.test(keyword)) {
@@ -858,14 +861,33 @@
             if (result.code !== 200 || !result.data) {
                 recordCache = [];
                 renderRecords([]);
+                WaterInspection.renderPagination(byId('recordPagination'), pageState, onPageChange);
                 setAlert(result.message || '巡检记录加载失败', 'error');
                 return;
             }
-            recordCache = Array.isArray(result.data.records) ? result.data.records : [];
+            const pageData = WaterInspection.normalizePageData(result.data);
+            if (pageData.page > 1 && pageData.total > 0 && pageData.list.length === 0) {
+                pageState.page = pageData.page - 1;
+                return loadRecords();
+            }
+            pageState = {
+                page: pageData.page,
+                pageSize: pageData.pageSize,
+                total: pageData.total,
+                totalPages: pageData.totalPages
+            };
+            recordCache = pageData.list;
             aiStatusCache = {};
             renderRecords(recordCache);
+            WaterInspection.renderPagination(byId('recordPagination'), pageState, onPageChange);
             loadAiStatusForList(recordCache);
         });
+    }
+
+    function onPageChange(page, pageSize) {
+        pageState.page = page;
+        pageState.pageSize = pageSize;
+        loadRecords();
     }
 
     function loadCurrentUser() {
@@ -927,10 +949,12 @@
 
     byId('filterForm').addEventListener('submit', function (event) {
         event.preventDefault();
+        pageState.page = 1;
         loadRecords();
     });
     byId('resetFilterBtn').addEventListener('click', function () {
         byId('filterForm').reset();
+        pageState.page = 1;
         loadRecords();
     });
     byId('refreshBtn').addEventListener('click', loadRecords);

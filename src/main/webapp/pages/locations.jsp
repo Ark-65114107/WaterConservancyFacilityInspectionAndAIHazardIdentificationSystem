@@ -100,6 +100,7 @@
                     </tbody>
                 </table>
             </div>
+            <div id="locationPagination" class="list-pagination"></div>
         </section>
     </main>
 </div>
@@ -176,6 +177,7 @@
 <script>
     const contextPath = '${pageContext.request.contextPath}';
     WaterInspection.contextPath = contextPath;
+    let pageState = {page: 1, pageSize: 10, total: 0, totalPages: 0};
 
     const roleLabels = {ADMIN: '系统管理员', INSPECTOR: '巡检人员', HANDLER: '处置人员'};
     let facilityTypes = [];
@@ -213,7 +215,8 @@
 
     function buildQuery() {
         const params = new URLSearchParams();
-        params.set('pageSize', '50');
+        params.set('page', String(pageState.page));
+        params.set('pageSize', String(pageState.pageSize));
         ['Keyword', 'FacilityType', 'Enabled'].forEach(function (name) {
             const field = byId('filter' + name);
             if (field.value.trim()) {
@@ -324,7 +327,7 @@
                 fillFacilityTypeOptions();
                 return;
             }
-            facilityTypes = Array.isArray(result.data.records) ? result.data.records : [];
+            facilityTypes = WaterInspection.normalizePageData(result.data).list;
             fillFacilityTypeOptions();
         });
     }
@@ -352,11 +355,30 @@
         return requestJson('/api/locations?' + buildQuery()).then(function (result) {
             if (result.code !== 200) {
                 renderLocations([]);
+                WaterInspection.renderPagination(byId('locationPagination'), pageState, onPageChange);
                 setAlert(result.message || '巡检地点列表加载失败', 'error');
                 return;
             }
-            renderLocations(Array.isArray(result.data.records) ? result.data.records : []);
+            const pageData = WaterInspection.normalizePageData(result.data);
+            if (pageData.page > 1 && pageData.total > 0 && pageData.list.length === 0) {
+                pageState.page = pageData.page - 1;
+                return loadLocations();
+            }
+            pageState = {
+                page: pageData.page,
+                pageSize: pageData.pageSize,
+                total: pageData.total,
+                totalPages: pageData.totalPages
+            };
+            renderLocations(pageData.list);
+            WaterInspection.renderPagination(byId('locationPagination'), pageState, onPageChange);
         });
+    }
+
+    function onPageChange(page, pageSize) {
+        pageState.page = page;
+        pageState.pageSize = pageSize;
+        loadLocations();
     }
 
     function resetForm() {
@@ -453,10 +475,12 @@
     byId('refreshLocationBtn').addEventListener('click', loadLocations);
     byId('resetFilterBtn').addEventListener('click', function () {
         byId('filterForm').reset();
+        pageState.page = 1;
         loadLocations();
     });
     byId('filterForm').addEventListener('submit', function (event) {
         event.preventDefault();
+        pageState.page = 1;
         loadLocations();
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-close-modal]'), function (element) {

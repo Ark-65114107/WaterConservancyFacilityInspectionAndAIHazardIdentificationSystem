@@ -32,6 +32,10 @@ public class PageResult<T> {
         return pageNo;
     }
 
+    public int getPage() {
+        return pageNo;
+    }
+
     public void setPageNo(int pageNo) {
         this.pageNo = pageNo;
     }
@@ -46,6 +50,17 @@ public class PageResult<T> {
 
     public List<T> getRecords() {
         return records;
+    }
+
+    public List<T> getList() {
+        return records;
+    }
+
+    public int getTotalPages() {
+        if (pageSize < 1 || total < 1) {
+            return 0;
+        }
+        return (int) Math.ceil((double) total / pageSize);
     }
 
     public void setRecords(List<T> records) {

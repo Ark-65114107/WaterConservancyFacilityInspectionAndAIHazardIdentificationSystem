@@ -143,6 +143,7 @@
                     </tbody>
                 </table>
             </div>
+            <div id="taskPagination" class="list-pagination"></div>
         </section>
     </main>
 </div>
@@ -374,6 +375,7 @@
     let currentUser = null;
     let currentTaskMode = 'create';
     let currentRecordTask = null;
+    let pageState = {page: 1, pageSize: 10, total: 0, totalPages: 0};
 
     function byId(id) {
         return document.getElementById(id);
@@ -496,7 +498,7 @@
                 setAlert(result.message || '巡检地点加载失败，请刷新后重试', 'error');
                 return;
             }
-            locationCache = Array.isArray(result.data.records) ? result.data.records : [];
+            locationCache = WaterInspection.normalizePageData(result.data).list;
             selector.innerHTML = '';
             const placeholder = document.createElement('option');
             placeholder.value = '';
@@ -530,7 +532,7 @@
                 setAlert(result.message || '巡检人员加载失败，请刷新后重试', 'error');
                 return;
             }
-            inspectorCache = Array.isArray(result.data.records) ? result.data.records : [];
+            inspectorCache = WaterInspection.normalizePageData(result.data).list;
             renderInspectorOptions(selector, selector.value);
             renderInspectorOptions(assignSelector, assignSelector.value);
             if (inspectorCache.length === 0) {
@@ -603,7 +605,8 @@
 
     function buildTaskQuery() {
         const params = new URLSearchParams();
-        params.set('pageSize', '50');
+        params.set('page', String(pageState.page));
+        params.set('pageSize', String(pageState.pageSize));
         ['taskNo', 'facilityName', 'facilityType', 'status'].forEach(function (name) {
             const value = byId('filter' + name.charAt(0).toUpperCase() + name.slice(1)).value.trim();
             if (value) {
@@ -759,13 +762,32 @@
                 taskCache = [];
                 renderTasks([]);
                 updateStats([], 0);
+                WaterInspection.renderPagination(byId('taskPagination'), pageState, onPageChange);
                 setAlert(result.message || '任务列表加载失败', 'error');
                 return;
             }
-            taskCache = Array.isArray(result.data.records) ? result.data.records : [];
+            const pageData = WaterInspection.normalizePageData(result.data);
+            if (pageData.page > 1 && pageData.total > 0 && pageData.list.length === 0) {
+                pageState.page = pageData.page - 1;
+                return loadTasks();
+            }
+            pageState = {
+                page: pageData.page,
+                pageSize: pageData.pageSize,
+                total: pageData.total,
+                totalPages: pageData.totalPages
+            };
+            taskCache = pageData.list;
             renderTasks(taskCache);
-            updateStats(taskCache, typeof result.data.total === 'number' ? result.data.total : taskCache.length);
+            updateStats(taskCache, pageData.total);
+            WaterInspection.renderPagination(byId('taskPagination'), pageState, onPageChange);
         });
+    }
+
+    function onPageChange(page, pageSize) {
+        pageState.page = page;
+        pageState.pageSize = pageSize;
+        loadTasks();
     }
 
     function resetTaskForm() {
@@ -923,10 +945,12 @@
     byId('refreshTaskBtn').addEventListener('click', loadTasks);
     byId('resetFilterBtn').addEventListener('click', function () {
         byId('filterForm').reset();
+        pageState.page = 1;
         loadTasks();
     });
     byId('filterForm').addEventListener('submit', function (event) {
         event.preventDefault();
+        pageState.page = 1;
         loadTasks();
     });
 

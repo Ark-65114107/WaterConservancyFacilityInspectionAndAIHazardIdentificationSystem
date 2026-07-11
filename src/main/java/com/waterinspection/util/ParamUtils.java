@@ -54,6 +54,10 @@ public final class ParamUtils {
     }
 
     public static int pageNo(HttpServletRequest request) {
+        String page = getString(request, "page");
+        if (page != null && !page.isBlank()) {
+            return Math.max(AppConstants.DEFAULT_PAGE_NO, getInt(request, "page", AppConstants.DEFAULT_PAGE_NO));
+        }
         return Math.max(AppConstants.DEFAULT_PAGE_NO, getInt(request, "pageNo", AppConstants.DEFAULT_PAGE_NO));
     }
 

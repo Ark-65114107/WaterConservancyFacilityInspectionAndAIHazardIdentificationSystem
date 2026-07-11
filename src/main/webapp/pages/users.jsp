@@ -103,6 +103,7 @@
                     </tbody>
                 </table>
             </div>
+            <div id="userPagination" class="list-pagination"></div>
         </section>
     </main>
 </div>
@@ -167,6 +168,7 @@
     const roleLabels = {ADMIN: '系统管理员', INSPECTOR: '巡检人员', HANDLER: '处置人员'};
     const statusLabels = {ENABLED: '启用', DISABLED: '停用'};
     let userCache = [];
+    let pageState = {page: 1, pageSize: 10, total: 0, totalPages: 0};
 
     function byId(id) {
         return document.getElementById(id);
@@ -205,7 +207,8 @@
 
     function buildQuery() {
         const params = new URLSearchParams();
-        params.set('pageSize', '50');
+        params.set('page', String(pageState.page));
+        params.set('pageSize', String(pageState.pageSize));
         ['Keyword', 'Role', 'Status'].forEach(function (name) {
             const field = byId('filter' + name);
             if (field.value.trim()) {
@@ -294,12 +297,31 @@
             if (result.code !== 200) {
                 userCache = [];
                 renderUsers([]);
+                WaterInspection.renderPagination(byId('userPagination'), pageState, onPageChange);
                 setAlert(result.message || '用户列表加载失败', 'error');
                 return;
             }
-            userCache = Array.isArray(result.data.records) ? result.data.records : [];
+            const pageData = WaterInspection.normalizePageData(result.data);
+            if (pageData.page > 1 && pageData.total > 0 && pageData.list.length === 0) {
+                pageState.page = pageData.page - 1;
+                return loadUsers();
+            }
+            pageState = {
+                page: pageData.page,
+                pageSize: pageData.pageSize,
+                total: pageData.total,
+                totalPages: pageData.totalPages
+            };
+            userCache = pageData.list;
             renderUsers(userCache);
+            WaterInspection.renderPagination(byId('userPagination'), pageState, onPageChange);
         });
+    }
+
+    function onPageChange(page, pageSize) {
+        pageState.page = page;
+        pageState.pageSize = pageSize;
+        loadUsers();
     }
 
     function resetForm() {
@@ -380,10 +402,12 @@
     byId('refreshUserBtn').addEventListener('click', loadUsers);
     byId('resetFilterBtn').addEventListener('click', function () {
         byId('filterForm').reset();
+        pageState.page = 1;
         loadUsers();
     });
     byId('filterForm').addEventListener('submit', function (event) {
         event.preventDefault();
+        pageState.page = 1;
         loadUsers();
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-close-modal]'), function (element) {

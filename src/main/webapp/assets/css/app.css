@@ -1993,6 +1993,73 @@ a.link-button {
     background: #f3f4f6;
 }
 
+.list-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 0 2px;
+    color: #475569;
+    font-size: 14px;
+}
+
+.list-pagination-summary {
+    white-space: nowrap;
+}
+
+.list-pagination-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.list-page-btn {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.list-page-btn:hover:not(:disabled) {
+    border-color: #2563eb;
+    color: #1d4ed8;
+}
+
+.list-page-btn.is-active {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.list-page-btn:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+}
+
+.list-page-size {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.list-page-size select {
+    height: 34px;
+    min-width: 70px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #334155;
+}
+
 @media (max-width: 1280px) {
     .record-submit-form,
     .record-filter-bar {
@@ -2031,5 +2098,18 @@ a.link-button {
     .record-modal-footer {
         display: grid;
         justify-items: stretch;
+    }
+
+    .list-pagination {
+        align-items: stretch;
+    }
+
+    .list-pagination-summary,
+    .list-pagination-controls {
+        width: 100%;
+    }
+
+    .list-pagination-controls {
+        justify-content: flex-start;
     }
 }

@@ -93,6 +93,7 @@
                     </tbody>
                 </table>
             </div>
+            <div id="typePagination" class="list-pagination"></div>
         </section>
     </main>
 </div>
@@ -143,6 +144,7 @@
 <script>
     const contextPath = '${pageContext.request.contextPath}';
     WaterInspection.contextPath = contextPath;
+    let pageState = {page: 1, pageSize: 10, total: 0, totalPages: 0};
 
     const roleLabels = {ADMIN: '系统管理员', INSPECTOR: '巡检人员', HANDLER: '处置人员'};
 
@@ -179,7 +181,8 @@
 
     function buildQuery() {
         const params = new URLSearchParams();
-        params.set('pageSize', '50');
+        params.set('page', String(pageState.page));
+        params.set('pageSize', String(pageState.pageSize));
         ['Keyword', 'Enabled'].forEach(function (name) {
             const field = byId('filter' + name);
             if (field.value.trim()) {
@@ -258,11 +261,30 @@
         return requestJson('/api/facility-types?' + buildQuery()).then(function (result) {
             if (result.code !== 200) {
                 renderTypes([]);
+                WaterInspection.renderPagination(byId('typePagination'), pageState, onPageChange);
                 setAlert(result.message || '设施类型列表加载失败', 'error');
                 return;
             }
-            renderTypes(Array.isArray(result.data.records) ? result.data.records : []);
+            const pageData = WaterInspection.normalizePageData(result.data);
+            if (pageData.page > 1 && pageData.total > 0 && pageData.list.length === 0) {
+                pageState.page = pageData.page - 1;
+                return loadTypes();
+            }
+            pageState = {
+                page: pageData.page,
+                pageSize: pageData.pageSize,
+                total: pageData.total,
+                totalPages: pageData.totalPages
+            };
+            renderTypes(pageData.list);
+            WaterInspection.renderPagination(byId('typePagination'), pageState, onPageChange);
         });
+    }
+
+    function onPageChange(page, pageSize) {
+        pageState.page = page;
+        pageState.pageSize = pageSize;
+        loadTypes();
     }
 
     function resetForm() {
@@ -325,10 +347,12 @@
     byId('refreshTypeBtn').addEventListener('click', loadTypes);
     byId('resetFilterBtn').addEventListener('click', function () {
         byId('filterForm').reset();
+        pageState.page = 1;
         loadTypes();
     });
     byId('filterForm').addEventListener('submit', function (event) {
         event.preventDefault();
+        pageState.page = 1;
         loadTypes();
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-close-modal]'), function (element) {
