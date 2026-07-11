@@ -39,7 +39,7 @@
         </section>
     </section>
 </main>
-<script src="${pageContext.request.contextPath}/assets/js/app.js?v=20260711-menu2"></script>
+<script src="${pageContext.request.contextPath}/assets/js/app.js?v=20260711-menu3"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
     const message = document.getElementById('aiMessage');

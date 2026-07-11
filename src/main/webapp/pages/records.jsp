@@ -22,25 +22,25 @@
             <a class="home-nav-item" data-role-only="ADMIN,INSPECTOR,HANDLER" href="${pageContext.request.contextPath}/pages/dashboard.jsp">
                 <span>控制台</span>
             </a>
-            <a class="home-nav-item" data-role-only="ADMIN,INSPECTOR" href="${pageContext.request.contextPath}/pages/tasks.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN,INSPECTOR" href="${pageContext.request.contextPath}/pages/tasks.jsp" hidden>
                 <span>巡检任务</span>
             </a>
-            <a class="home-nav-item active" data-role-only="ADMIN,INSPECTOR" href="${pageContext.request.contextPath}/pages/records.jsp">
+            <a class="home-nav-item active" data-role-only="ADMIN,INSPECTOR" href="${pageContext.request.contextPath}/pages/records.jsp" hidden>
                 <span>巡检记录</span>
             </a>
-            <a class="home-nav-item" data-role-only="ADMIN,HANDLER" href="${pageContext.request.contextPath}/pages/work-orders.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN,HANDLER" href="${pageContext.request.contextPath}/pages/work-orders.jsp" hidden>
                 <span>隐患工单</span>
             </a>
-            <a class="home-nav-item" data-role-only="ADMIN" data-admin-only href="${pageContext.request.contextPath}/pages/users.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN" data-admin-only href="${pageContext.request.contextPath}/pages/users.jsp" hidden>
                 <span>用户管理</span>
             </a>
-            <a class="home-nav-item" data-role-only="ADMIN" data-admin-only href="${pageContext.request.contextPath}/pages/facility-types.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN" data-admin-only href="${pageContext.request.contextPath}/pages/facility-types.jsp" hidden>
                 <span>设施类型</span>
             </a>
-            <a class="home-nav-item" data-role-only="ADMIN" data-admin-only href="${pageContext.request.contextPath}/pages/locations.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN" data-admin-only href="${pageContext.request.contextPath}/pages/locations.jsp" hidden>
                 <span>巡检地点</span>
             </a>
-            <a class="home-nav-item" data-role-only="ADMIN" data-admin-only href="${pageContext.request.contextPath}/pages/risk-types.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN" data-admin-only href="${pageContext.request.contextPath}/pages/risk-types.jsp" hidden>
                 <span>隐患类型</span>
             </a>
         </nav>
@@ -271,7 +271,7 @@
     </div>
 </section>
 
-<script src="${pageContext.request.contextPath}/assets/js/app.js?v=20260711-menu2"></script>
+<script src="${pageContext.request.contextPath}/assets/js/app.js?v=20260711-menu3"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
     WaterInspection.contextPath = contextPath;
