@@ -5,6 +5,10 @@ body {
     background: #f5f7fa;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 main {
     max-width: 960px;
     margin: 48px auto;

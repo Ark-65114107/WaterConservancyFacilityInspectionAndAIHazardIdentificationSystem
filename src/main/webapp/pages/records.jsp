@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>巡检记录 - 水利设施巡检工单管理平台</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20260711-hidden">
 </head>
 <body class="home-body">
 <div class="home-shell task-admin-shell">
@@ -19,28 +19,28 @@
         </div>
 
         <nav class="home-nav">
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/dashboard.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN,INSPECTOR,HANDLER" href="${pageContext.request.contextPath}/pages/dashboard.jsp">
                 <span>控制台</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/tasks.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN,INSPECTOR" href="${pageContext.request.contextPath}/pages/tasks.jsp">
                 <span>巡检任务</span>
             </a>
-            <a class="home-nav-item active" href="${pageContext.request.contextPath}/pages/records.jsp">
+            <a class="home-nav-item active" data-role-only="ADMIN,INSPECTOR" href="${pageContext.request.contextPath}/pages/records.jsp">
                 <span>巡检记录</span>
             </a>
-            <a class="home-nav-item" href="${pageContext.request.contextPath}/pages/work-orders.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN,HANDLER" href="${pageContext.request.contextPath}/pages/work-orders.jsp">
                 <span>隐患工单</span>
             </a>
-            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/users.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN" data-admin-only href="${pageContext.request.contextPath}/pages/users.jsp">
                 <span>用户管理</span>
             </a>
-            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/facility-types.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN" data-admin-only href="${pageContext.request.contextPath}/pages/facility-types.jsp">
                 <span>设施类型</span>
             </a>
-            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/locations.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN" data-admin-only href="${pageContext.request.contextPath}/pages/locations.jsp">
                 <span>巡检地点</span>
             </a>
-            <a class="home-nav-item" data-admin-only href="${pageContext.request.contextPath}/pages/risk-types.jsp">
+            <a class="home-nav-item" data-role-only="ADMIN" data-admin-only href="${pageContext.request.contextPath}/pages/risk-types.jsp">
                 <span>隐患类型</span>
             </a>
         </nav>
@@ -271,7 +271,7 @@
     </div>
 </section>
 
-<script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
+<script src="${pageContext.request.contextPath}/assets/js/app.js?v=20260711-menu2"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
     WaterInspection.contextPath = contextPath;

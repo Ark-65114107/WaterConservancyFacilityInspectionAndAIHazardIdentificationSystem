@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title>AI 识别调试</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/app.css?v=20260711-hidden">
 </head>
 <body>
 <main class="dashboard">
@@ -39,7 +39,7 @@
         </section>
     </section>
 </main>
-<script src="${pageContext.request.contextPath}/assets/js/app.js"></script>
+<script src="${pageContext.request.contextPath}/assets/js/app.js?v=20260711-menu2"></script>
 <script>
     const contextPath = '${pageContext.request.contextPath}';
     const message = document.getElementById('aiMessage');
