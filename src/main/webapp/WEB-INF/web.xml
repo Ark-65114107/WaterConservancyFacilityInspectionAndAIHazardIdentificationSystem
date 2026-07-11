@@ -58,6 +58,16 @@
     </servlet-mapping>
 
     <servlet>
+        <servlet-name>DashboardServlet</servlet-name>
+        <servlet-class>com.waterinspection.controller.DashboardServlet</servlet-class>
+    </servlet>
+
+    <servlet-mapping>
+        <servlet-name>DashboardServlet</servlet-name>
+        <url-pattern>/api/dashboard/*</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
         <servlet-name>TaskServlet</servlet-name>
         <servlet-class>com.waterinspection.controller.TaskServlet</servlet-class>
     </servlet>
