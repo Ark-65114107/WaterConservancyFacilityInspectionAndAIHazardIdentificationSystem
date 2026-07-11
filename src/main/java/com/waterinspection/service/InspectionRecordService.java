@@ -58,6 +58,7 @@ public class InspectionRecordService {
     }
 
     public PageResult<InspectionRecord> listRecords(UserSession operator, RecordQuery query) {
+        requireAdminOrInspector(operator);
         if (!"ADMIN".equals(operator.getRole())) {
             query.setInspectorId(operator.getUserId());
         }
@@ -69,6 +70,7 @@ public class InspectionRecordService {
     }
 
     public InspectionRecord getRecord(UserSession operator, long recordId) {
+        requireAdminOrInspector(operator);
         InspectionRecord record = JdbcUtils.execute(connection -> recordDao.findById(connection, recordId));
         if (record == null) {
             throw new IllegalArgumentException("巡检记录不存在");
@@ -77,6 +79,12 @@ public class InspectionRecordService {
             throw new SecurityException("当前用户无权限查看该巡检记录");
         }
         return record;
+    }
+
+    private void requireAdminOrInspector(UserSession operator) {
+        if (!"ADMIN".equals(operator.getRole()) && !"INSPECTOR".equals(operator.getRole())) {
+            throw new SecurityException("当前用户无权限执行该操作");
+        }
     }
 
     private void requireInspector(UserSession operator) {

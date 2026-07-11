@@ -59,6 +59,7 @@ public class InspectionTaskService {
     }
 
     public PageResult<InspectionTask> listTasks(UserSession operator, TaskQuery query) {
+        requireAdminOrInspector(operator);
         if (!"ADMIN".equals(operator.getRole())) {
             query.setInspectorId(operator.getUserId());
         }
@@ -70,6 +71,7 @@ public class InspectionTaskService {
     }
 
     public InspectionTask getTask(UserSession operator, long taskId) {
+        requireAdminOrInspector(operator);
         InspectionTask task = JdbcUtils.execute(connection -> taskDao.findById(connection, taskId));
         if (task == null) {
             throw new IllegalArgumentException("任务不存在");
@@ -124,6 +126,12 @@ public class InspectionTaskService {
 
     private void requireInspector(UserSession operator) {
         if (!"INSPECTOR".equals(operator.getRole())) {
+            throw new SecurityException("当前用户无权限执行该操作");
+        }
+    }
+
+    private void requireAdminOrInspector(UserSession operator) {
+        if (!"ADMIN".equals(operator.getRole()) && !"INSPECTOR".equals(operator.getRole())) {
             throw new SecurityException("当前用户无权限执行该操作");
         }
     }

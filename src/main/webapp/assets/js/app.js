@@ -5,6 +5,16 @@ window.WaterInspection = {
         INSPECTOR: "巡检人员",
         HANDLER: "处置人员"
     },
+    menuRoleMap: {
+        "dashboard.jsp": ["ADMIN", "INSPECTOR", "HANDLER"],
+        "tasks.jsp": ["ADMIN", "INSPECTOR"],
+        "records.jsp": ["ADMIN", "INSPECTOR"],
+        "work-orders.jsp": ["ADMIN", "HANDLER"],
+        "users.jsp": ["ADMIN"],
+        "facility-types.jsp": ["ADMIN"],
+        "locations.jsp": ["ADMIN"],
+        "risk-types.jsp": ["ADMIN"]
+    },
     async parseJsonResponse(response) {
         const text = await response.text();
         try {
@@ -64,8 +74,27 @@ window.WaterInspection = {
         }).filter(Boolean);
         return !!user && roles.indexOf(user.role) !== -1;
     },
+    canAccessMenuItem(user, href) {
+        if (!href) {
+            return true;
+        }
+        const path = href.split("?")[0].split("#")[0];
+        const pageName = path.substring(path.lastIndexOf("/") + 1);
+        const roles = WaterInspection.menuRoleMap[pageName];
+        if (!roles) {
+            return true;
+        }
+        return !!user && roles.indexOf(user.role) !== -1;
+    },
+    applySidebarMenuVisibility(user, root) {
+        const scope = root || document;
+        Array.prototype.forEach.call(scope.querySelectorAll(".home-nav .home-nav-item[href]"), function (element) {
+            element.hidden = !WaterInspection.canAccessMenuItem(user, element.getAttribute("href"));
+        });
+    },
     applyRoleVisibility(user, root) {
         const scope = root || document;
+        WaterInspection.applySidebarMenuVisibility(user, scope);
         Array.prototype.forEach.call(scope.querySelectorAll("[data-admin-only]"), function (element) {
             element.hidden = !WaterInspection.isAdmin(user);
         });

@@ -28,6 +28,16 @@
     </filter-mapping>
 
     <filter>
+        <filter-name>PageAccessFilter</filter-name>
+        <filter-class>com.waterinspection.filter.PageAccessFilter</filter-class>
+    </filter>
+
+    <filter-mapping>
+        <filter-name>PageAccessFilter</filter-name>
+        <url-pattern>/pages/*</url-pattern>
+    </filter-mapping>
+
+    <filter>
         <filter-name>RoleFilter</filter-name>
         <filter-class>com.waterinspection.filter.RoleFilter</filter-class>
     </filter>
