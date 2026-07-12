@@ -51,6 +51,10 @@ public class TaskServlet extends BaseServlet {
                 assign(request, response, user);
                 return;
             }
+            if ("/update".equals(path)) {
+                update(request, response, user);
+                return;
+            }
             if ("/accept".equals(path)) {
                 accept(request, response, user);
                 return;
@@ -102,6 +106,19 @@ public class TaskServlet extends BaseServlet {
         long taskId = ParamUtils.requireLong(request, "taskId");
         long inspectorId = ParamUtils.requireLong(request, "inspectorId");
         writeJson(response, ApiResponse.success("任务派发成功", taskService.assignTask(user, taskId, inspectorId)));
+    }
+
+    private void update(HttpServletRequest request, HttpServletResponse response, UserSession user) throws IOException {
+        long taskId = ParamUtils.requireLong(request, "taskId");
+        Long locationId = ParamUtils.getLong(request, "locationId");
+        String facilityName = locationId == null ? ParamUtils.requireString(request, "facilityName") : ParamUtils.getString(request, "facilityName");
+        String facilityType = locationId == null ? ParamUtils.requireString(request, "facilityType") : ParamUtils.getString(request, "facilityType");
+        String location = locationId == null ? ParamUtils.requireString(request, "location") : ParamUtils.getString(request, "location");
+        String description = ParamUtils.getString(request, "description");
+        Long inspectorId = ParamUtils.getLong(request, "inspectorId");
+        LocalDateTime deadline = TimeUtils.parseDateTime(ParamUtils.requireString(request, "deadline"));
+        InspectionTask task = taskService.updateTask(user, taskId, locationId, facilityName, facilityType, location, description, inspectorId, deadline);
+        writeJson(response, ApiResponse.success("任务更新成功", task));
     }
 
     private void accept(HttpServletRequest request, HttpServletResponse response, UserSession user) throws IOException {

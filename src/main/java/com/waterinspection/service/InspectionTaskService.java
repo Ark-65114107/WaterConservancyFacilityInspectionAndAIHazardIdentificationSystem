@@ -3,11 +3,13 @@ package com.waterinspection.service;
 import com.waterinspection.common.PageResult;
 import com.waterinspection.dao.InspectionLocationDao;
 import com.waterinspection.dao.InspectionTaskDao;
+import com.waterinspection.dao.UserDao;
 import com.waterinspection.db.JdbcUtils;
 import com.waterinspection.dto.TaskQuery;
 import com.waterinspection.dto.UserSession;
 import com.waterinspection.model.InspectionLocation;
 import com.waterinspection.model.InspectionTask;
+import com.waterinspection.model.User;
 import com.waterinspection.util.TaskNoGenerator;
 
 import java.time.LocalDateTime;
@@ -16,6 +18,7 @@ import java.util.List;
 public class InspectionTaskService {
     private final InspectionTaskDao taskDao = new InspectionTaskDao();
     private final InspectionLocationDao locationDao = new InspectionLocationDao();
+    private final UserDao userDao = new UserDao();
 
     public InspectionTask createTask(
             UserSession operator,
@@ -84,10 +87,79 @@ public class InspectionTaskService {
 
     public InspectionTask assignTask(UserSession operator, long taskId, long inspectorId) {
         requireAdmin(operator);
-        int updated = JdbcUtils.transaction(connection -> taskDao.assign(connection, taskId, inspectorId));
+        int updated = JdbcUtils.transaction(connection -> {
+            validateEnabledInspector(connection, inspectorId);
+            return taskDao.assign(connection, taskId, inspectorId);
+        });
         if (updated == 0) {
             throw new IllegalStateException("当前任务状态不允许派发");
         }
+        return getTask(operator, taskId);
+    }
+
+    public InspectionTask updateTask(
+            UserSession operator,
+            long taskId,
+            Long locationId,
+            String facilityName,
+            String facilityType,
+            String location,
+            String description,
+            Long inspectorId,
+            LocalDateTime deadline
+    ) {
+        requireAdmin(operator);
+        if (deadline == null) {
+            throw new IllegalArgumentException("deadline cannot be empty");
+        }
+        JdbcUtils.transaction(connection -> {
+            InspectionTask existing = taskDao.findById(connection, taskId);
+            if (existing == null) {
+                throw new IllegalArgumentException("任务不存在");
+            }
+            if (!"PENDING_ASSIGN".equals(existing.getStatus()) && !"PENDING_ACCEPT".equals(existing.getStatus())) {
+                throw new IllegalStateException("当前任务状态不允许编辑");
+            }
+            if (inspectorId != null && !inspectorId.equals(existing.getInspectorId())) {
+                validateEnabledInspector(connection, inspectorId);
+            }
+
+            InspectionTask task = new InspectionTask();
+            task.setId(taskId);
+            task.setLocationId(locationId);
+            task.setFacilityName(facilityName);
+            task.setFacilityType(facilityType);
+            task.setLocation(location);
+            task.setDescription(description);
+            task.setInspectorId(inspectorId);
+            task.setDeadline(deadline);
+
+            if (locationId != null) {
+                InspectionLocation selectedLocation = locationDao.findById(connection, locationId);
+                if (selectedLocation == null) {
+                    throw new IllegalArgumentException("巡检地点不存在");
+                }
+                if (Boolean.TRUE.equals(selectedLocation.getEnabled())) {
+                    task.setFacilityName(selectedLocation.getFacilityName());
+                    task.setFacilityType(selectedLocation.getFacilityType());
+                    task.setLocation(selectedLocation.getAddress());
+                } else {
+                    task.setFacilityName(isBlank(facilityName) ? existing.getFacilityName() : facilityName);
+                    task.setFacilityType(isBlank(facilityType) ? existing.getFacilityType() : facilityType);
+                    task.setLocation(isBlank(location) ? existing.getLocation() : location);
+                }
+            } else {
+                task.setFacilityName(requireValue(facilityName, "facilityName cannot be empty"));
+                task.setFacilityType(requireValue(facilityType, "facilityType cannot be empty"));
+                task.setLocation(requireValue(location, "location cannot be empty"));
+            }
+
+            int updated = taskDao.updateEditableInfo(connection, task);
+            if (updated == 0) {
+                throw new IllegalStateException("当前任务状态不允许编辑");
+            }
+            return null;
+        });
         return getTask(operator, taskId);
     }
 
@@ -134,5 +206,23 @@ public class InspectionTaskService {
         if (!"ADMIN".equals(operator.getRole()) && !"INSPECTOR".equals(operator.getRole())) {
             throw new SecurityException("当前用户无权限执行该操作");
         }
+    }
+
+    private void validateEnabledInspector(java.sql.Connection connection, long inspectorId) {
+        User inspector = userDao.findById(connection, inspectorId);
+        if (inspector == null || !"INSPECTOR".equals(inspector.getRole()) || !"ENABLED".equals(inspector.getStatus())) {
+            throw new IllegalArgumentException("巡检人员不存在或不可用");
+        }
+    }
+
+    private String requireValue(String value, String message) {
+        if (isBlank(value)) {
+            throw new IllegalArgumentException(message);
+        }
+        return value.trim();
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 }

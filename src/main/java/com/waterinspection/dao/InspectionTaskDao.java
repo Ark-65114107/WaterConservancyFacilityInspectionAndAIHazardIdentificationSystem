@@ -61,6 +61,24 @@ public class InspectionTaskDao extends BaseDao {
         return update(connection, sql, inspectorId, taskId);
     }
 
+    public int updateEditableInfo(Connection connection, InspectionTask task) {
+        String sql = "UPDATE inspection_task SET location_id = ?, facility_name = ?, facility_type = ?, location = ?, "
+                + "description = ?, inspector_id = ?, deadline = ? "
+                + "WHERE id = ? AND status IN ('PENDING_ASSIGN', 'PENDING_ACCEPT')";
+        return update(
+                connection,
+                sql,
+                task.getLocationId(),
+                task.getFacilityName(),
+                task.getFacilityType(),
+                task.getLocation(),
+                task.getDescription(),
+                task.getInspectorId(),
+                Timestamp.valueOf(task.getDeadline()),
+                task.getId()
+        );
+    }
+
     public int accept(Connection connection, long taskId, long inspectorId) {
         String sql = "UPDATE inspection_task SET status = 'IN_PROGRESS' "
                 + "WHERE id = ? AND inspector_id = ? AND status = 'PENDING_ACCEPT'";
